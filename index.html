@@ -50,7 +50,7 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <div class="w">
 <h1>แผนซื้อขายหุ้นเป็นไม้</h1>
 <p class="sub">วางไม้ซื้อ ไม้ขาย ตาม timeframe แล้วดูว่าราคาปัจจุบันถึงจุดไหน กำไรขาดทุนเท่าไร</p>
-<div class="row" style="margin-bottom:10px"><button class="p" data-a="px">อัปเดตราคาทั้งหมดจากเว็บ</button><span id="pxm" class="note"></span></div>
+<div class="row" style="margin-bottom:10px"><button class="p" data-a="px">อัปเดตราคาและ RSI จากเว็บ</button><span id="pxm" class="note"></span></div>
 <div class="sum" id="sum"></div>
 <div class="card">
 <div class="row">
@@ -193,14 +193,14 @@ async function fetchPrices(){
  let sm=null;try{sm=await claude.use("sample")}catch(e){}
  if(!sm){m.textContent="หน้านี้ดึงราคาอัตโนมัติไม่ได้ ให้กรอกราคาเอง";return}
  m.textContent="กำลังค้นหาราคา อาจใช้เวลาครู่หนึ่ง...";
- const list=S.stocks.map(s=>({id:s.id,ticker:s.yh||s.sym}));
- const q="Find the latest available share price for each Yahoo Finance ticker below, in the stock's local trading currency. Thai SET stocks use the .BK suffix on Yahoo; if a ticker has no suffix and looks like a Thai stock, use ticker.BK. Do not guess: if you cannot find a price, use null. Reply with only a JSON array of {id, price, asof}, where price is a number or null and asof is a short Thai note with the date, and whether it is a delayed quote or the previous close. Tickers: "+JSON.stringify(list);
+ const list=S.stocks.map(s=>({id:s.id,ticker:s.yh||s.sym,timeframe:{D:"daily",W:"weekly",M:"monthly"}[s.tf]}));
+ const q="Find the latest available share price for each Yahoo Finance ticker below, in the stock's local trading currency. Thai SET stocks use the .BK suffix on Yahoo; if a ticker has no suffix and looks like a Thai stock, use ticker.BK. Do not guess: if you cannot find a price, use null. Also find the RSI(14) of each ticker on the candle timeframe given (daily, weekly or monthly) from a charting or technical-analysis site; never calculate or guess it. Reply with only a JSON array of {id, price, rsi, asof}, where price and rsi are numbers or null and asof is a short Thai note with the date, and whether it is a delayed quote or the previous close. Tickers: "+JSON.stringify(list);
  try{
   const r=await sm.json(q,{webSearch:true,cache:false});
-  let n=0;
-  for(const x of (Array.isArray(r)?r:[])){const s=getS(x&&x.id);const p=x&&+x.price;if(s&&p>0){s.price=p;s.asof=String(x.asof||"").slice(0,80);n++}}
+  let n=0,nr=0;
+  for(const x of (Array.isArray(r)?r:[])){const s=getS(x&&x.id);const p=x&&+x.price;if(s&&p>0){s.price=p;s.asof=String(x.asof||"").slice(0,80);n++}if(s&&+x.rsi>0&&+x.rsi<=100){s.rsi=Math.round(+x.rsi*10)/10;nr++}}
   save();render();
-  m.textContent="อัปเดต "+n+" จาก "+list.length+" ตัว ราคานี้ค้นจากเว็บ ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
+  m.textContent="อัปเดต "+n+" จาก "+list.length+" ตัว (RSI "+nr+" ตัว) ราคาและ RSI ค้นจากเว็บ ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
  }catch(e){
   m.textContent=e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้ค้นหา กรอกราคาเอง":"ดึงราคาไม่สำเร็จ ลองใหม่หรือกรอกเอง";
  }
