@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผนซื้อขายหุ้นเป็นไม้</title>
+<meta name="claude:search" content="เว็บแอปวางแผนลงทุนหุ้นแบบแบ่งไม้ซื้อและขายตาม timeframe ใส่ราคาปัจจุบัน จุดซื้อ จุดขาย แล้วดูกำไรขาดทุนเป็นเปอร์เซ็นต์และจำนวนเงิน มีช่องบันทึกแผนความคิดและผลจริง และเตือนเมื่อพอร์ตเสียหายเกินกำหนด คล้ายสมุดบันทึกเทรดหุ้นแนวหมอส่องกล้อง">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f1f3f6;--card:#fff;--tx:#14202b;--mut:#5d6b78;--bd:#d6dce3;--ac:#2f5d8a;--up:#1b8556;--dn:#c4343a;--warn:#fff1d6;--warnt:#7a4a00;--soft:#e8eef5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--card:#18212b;--tx:#e6ebf0;--mut:#93a1ae;--bd:#2c3945;--ac:#7fb0e0;--up:#4cc48f;--dn:#ff7a7f;--warn:#3a2d10;--warnt:#ffd58a;--soft:#223040}}
+:root[data-theme="dark"]{--bg:#10161d;--card:#18212b;--tx:#e6ebf0;--mut:#93a1ae;--bd:#2c3945;--ac:#7fb0e0;--up:#4cc48f;--dn:#ff7a7f;--warn:#3a2d10;--warnt:#ffd58a;--soft:#223040}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.sum div{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.k{color:var(--mut);font-size:13px}.v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+textarea{width:100%;min-height:76px;resize:vertical}
+button{background:var(--soft);border:1px solid var(--bd);border-radius:6px;padding:6px 11px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#0b1520}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tag{font-size:12px;border-radius:99px;padding:1px 9px;background:var(--soft)}
+.m{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.m b{display:block;font-variant-numeric:tabular-nums}
+.alert{background:var(--warn);color:var(--warnt);border-radius:6px;padding:8px 10px;margin:8px 0}
+.lots{overflow-x:auto}
+.lot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.lot input[type=number]{width:96px}.lot input[type=date]{width:140px}.lot .nt{flex:1;min-width:140px}
+.side{font-weight:700;width:38px}.b{color:var(--ac)}.s{color:var(--dn)}
+.sig{font-weight:700;border-radius:6px;padding:1px 8px;background:var(--up);color:#fff}
+.dist{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+.note{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>แผนซื้อขายหุ้นเป็นไม้</h1>
+<p class="sub">วางไม้ซื้อ ไม้ขาย ตาม timeframe แล้วดูว่าราคาปัจจุบันถึงจุดไหน กำไรขาดทุนเท่าไร</p>
+<div class="row" style="margin-bottom:10px"><button class="p" data-a="px">อัปเดตราคาทั้งหมดจากเว็บ</button><span id="pxm" class="note"></span></div>
+<div class="sum" id="sum"></div>
+<div class="card">
+<div class="row">
+<label>ชื่อหุ้น<input id="nSym" placeholder="เช่น PTT" size="8"></label>
+<label>Timeframe<select id="nTf"><option value="D">Day (สั้น 2 ไม้)</option><option value="W" selected>Week (สวิง 3 ไม้)</option><option value="M">Month (กลาง-ยาว 5 ไม้)</option></select></label>
+<label>ราคาปัจจุบัน<input id="nPx" type="number" step="any" style="width:100px"></label>
+<label>ตัดขาดทุนที่ (%)<input id="nCut" type="number" value="10" style="width:90px"></label>
+<button class="p" data-a="addStock">เพิ่มหุ้น</button>
+</div>
+</div>
+<div id="list"></div>
+<div class="card">
+<h2>สำรองข้อมูล</h2>
+<p class="note">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ควรกดส่งออกแล้วเก็บข้อความไว้เป็นระยะ ราคาปัจจุบันต้องกรอกเอง ค่าคอมมิชชั่นยังไม่ถูกคำนวณ</p>
+<textarea id="bk" placeholder="ข้อความสำรองจะแสดงที่นี่ หรือวางข้อความเพื่อนำเข้า"></textarea>
+<div class="row" style="margin-top:8px"><button data-a="exp">ส่งออก</button><button data-a="imp">นำเข้า</button><span id="bkm" class="note"></span></div>
+</div>
+<p class="note">เครื่องมือช่วยจดแผนและคำนวณเท่านั้น ไม่ใช่คำแนะนำการลงทุน ตัวเลข % ไม้ตัวอย่างปรับแก้ได้ทุกช่อง</p>
+</div>
+<script>
+const KEY="stockplan.v1";let S={stocks:[]},pend=null;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const f=(n,d=2)=>Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const TF={D:["Day",10,2],W:["Week",10,3],M:["Month",10,5]};
+function load(){try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const cls=n=>n>0?"up":n<0?"dn":"";
+const sg=n=>(n>0?"+":"")+f(n);
+function calc(s){
+ const ex=s.lots.map((l,i)=>({...l,i})).filter(l=>l.done).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||a.i-b.i);
+ let q=0,c=0,r=0,rc=0;
+ for(const l of ex){const p=+l.price||0,n=+l.qty||0;
+  if(l.side==="buy"){c+=p*n;q+=n}
+  else{const m=Math.min(n,q),a=q?c/q:0;r+=(p-a)*m;rc+=a*m;c-=a*m;q-=m}}
+ const px=+s.price||0,val=q*px,up=px?val-c:0;
+ return{q,c,avg:q?c/q:0,val,up,upP:c?up/c*100:0,r,rP:rc?r/rc*100:0,px};
+}
+function rsiBadge(s){const r=+s.rsi;if(!r)return"";const os=+s.os||30,ob=+s.ob||70;
+ return r<=os?'<span class="sig">RSI oversold ช่วงซื้อ</span>':r>=ob?'<span class="sig" style="background:var(--dn)">RSI overbought ช่วงขาย</span>':'<span class="tag">RSI กลางๆ</span>'}
+function lotHtml(s,l,c){
+ const px=+s.price||0,t=+l.trigger||0;let sig="",dist="";
+ const rs=+s.rsi||0,os=+s.os||30,ob=+s.ob||70,dy=(+s.div&&c.avg)?(+s.div)/c.avg*100:0;
+ if(!l.done&&px&&t){
+  if(l.side==="buy"&&px<=t)sig='<span class="sig">ถึงจุดซื้อ'+(rs&&rs<=os?' + RSI oversold':'')+'</span>';
+  if(l.side==="sell"&&px>=t){
+   const g=c.avg?(px/c.avg-1)*100:null;
+   if(g!==null&&dy&&g<=dy)sig='<span class="sig" style="background:var(--mut)">ราคาถึงแต่ยังไม่ขาย กำไร '+f(g)+'% ไม่เกินปันผล '+f(dy)+'%</span>';
+   else sig='<span class="sig">ถึงจุดขาย'+(rs&&rs>=ob?' + RSI overbought':'')+'</span>';
+  }
+  dist='<span class="dist">ห่างจากราคาปัจจุบัน '+(t/px*100-100>0?"+":"")+f(t/px*100-100)+'%'+(l.side==="sell"&&c.avg?' · กำไรที่จุดนี้ '+f((t/c.avg-1)*100)+'%'+(dy&&(t/c.avg-1)*100<=dy?' (ไม่เกินปันผล '+f(dy)+'%)':''):'')+'</span>';
+ }
+ const ids=`data-s="${s.id}" data-l="${l.id}"`;
+ let h=`<div class="lot"><span class="side ${l.side==="buy"?"b":"s"}">${l.side==="buy"?"ซื้อ":"ขาย"}</span>
+ <label>จุดตามแผน <input type="number" step="any" value="${esc(l.trigger)}" ${ids} data-f="trigger"></label>
+ <label>จำนวนหุ้น <input type="number" step="any" value="${esc(l.qty)}" ${ids} data-f="qty"></label>
+ <label><input type="checkbox" ${l.done?"checked":""} ${ids} data-f="done"> ทำแล้ว</label>${sig}${dist}`;
+ if(l.done){
+  const tot=(+l.price||0)*(+l.qty||0);
+  h+=`<label>ราคาจริง <input type="number" step="any" value="${esc(l.price)}" ${ids} data-f="price"></label>
+  <label>วันที่ <input type="date" value="${esc(l.date)}" ${ids} data-f="date"></label>
+  <span class="dist">มูลค่า ${f(tot)} บาท</span>
+  <input class="nt" placeholder="ทำไมถึงทำ / ผลที่เกิด" value="${esc(l.note)}" ${ids} data-f="note">`;
+ }
+ return h+`<button ${ids} data-a="delLot" title="ลบไม้นี้">ลบ</button></div>`;
+}
+function stockHtml(s){
+ const c=calc(s),cut=+s.cut||0;
+ const bad=c.q>0&&c.px&&c.upP<=-cut;
+ const ids=`data-s="${s.id}"`;
+ return `<div class="card"><div class="hd"><div><h2>${esc(s.sym)} <span class="tag">${TF[s.tf][0]}</span></h2></div>
+ <div class="row"><label>ราคาปัจจุบัน<input type="number" step="any" value="${esc(s.price)}" ${ids} data-f="price" placeholder="ใส่ราคา" style="width:110px"></label>
+ <label>ชื่อใน Yahoo<input value="${esc(s.yh)}" ${ids} data-f="yh" placeholder="${esc(s.sym)}.BK" style="width:110px"></label><label>ตัดขาดทุนที่ (%)<input type="number" value="${esc(s.cut)}" ${ids} data-f="cut" style="width:90px"></label></div></div>${s.asof?`<div class="note">ราคา ณ ${esc(s.asof)}</div>`:""}
+ <div class="row" style="margin:6px 0"><label>RSI ปัจจุบัน (${TF[s.tf][0]})<input type="number" step="any" value="${esc(s.rsi)}" ${ids} data-f="rsi" style="width:90px"></label><label>Oversold ≤<input type="number" value="${esc(s.os||30)}" ${ids} data-f="os" style="width:80px"></label><label>Overbought ≥<input type="number" value="${esc(s.ob||70)}" ${ids} data-f="ob" style="width:80px"></label><label>ปันผล บาท/หุ้น/ปี<input type="number" step="any" value="${esc(s.div)}" ${ids} data-f="div" style="width:120px"></label>${rsiBadge(s)}</div>
+ ${bad?`<div class="alert">ขาดทุน ${f(c.upP)}% เลยเกณฑ์ตัดขาดทุน ${f(cut)}% ควรทบทวนว่าจะลดหรือขายออกเพื่อปรับพอร์ต</div>`:""}
+ <div class="m">
+ <div><span class="k">ถืออยู่</span><b>${f(c.q,0)} หุ้น</b></div>
+ <div><span class="k">ต้นทุนเฉลี่ย</span><b>${f(c.avg)}</b></div>
+ <div><span class="k">ปันผลต่อราคาตลาด</span><b>${+s.div&&c.px?f(s.div/c.px*100)+"%":"-"}</b></div>
+ <div><span class="k">ปันผลต่อต้นทุน</span><b>${+s.div&&c.avg?f(s.div/c.avg*100)+"%":"-"}</b></div>
+ <div><span class="k">มูลค่าตลาด</span><b>${f(c.val)}</b></div>
+ <div><span class="k">ยังไม่ขาย (บาท)</span><b class="${cls(c.up)}">${sg(c.up)}</b></div>
+ <div><span class="k">ยังไม่ขาย (%)</span><b class="${cls(c.up)}">${c.c?sg(c.upP)+"%":"-"}</b></div>
+ <div><span class="k">ขายแล้ว (บาท)</span><b class="${cls(c.r)}">${sg(c.r)}</b></div>
+ <div><span class="k">ขายแล้ว (%)</span><b class="${cls(c.r)}">${c.rP?sg(c.rP)+"%":"-"}</b></div></div>
+ ${(!(+s.price)&&s.hint)?`<div class="alert">${esc(s.hint)}</div>`:""}<div class="lots">${s.lots.map(l=>lotHtml(s,l,c)).join("")||'<p class="note">ยังไม่มีไม้ กดเพิ่มไม้ซื้อหรือใช้แผนตัวอย่าง</p>'}</div>
+ <div class="row" style="margin:8px 0"><button ${ids} data-a="addBuy">+ ไม้ซื้อ</button><button ${ids} data-a="addSell">+ ไม้ขาย</button>
+ <button ${ids} data-a="auto">แผนตัวอย่าง ${TF[s.tf][0]}: ซื้อ ${TF[s.tf][2]} ไม้ + ขาย ${TF[s.tf][2]} ไม้ ห่าง ${TF[s.tf][1]}%</button>
+ <label style="flex-direction:row;align-items:center;gap:6px;color:var(--mut);font-size:13px">Timeframe
+ <select ${ids} data-f="tf">${Object.keys(TF).map(k=>`<option value="${k}" ${k===s.tf?"selected":""}>${TF[k][0]}</option>`).join("")}</select></label>
+ <button ${ids} data-a="delStock">${pend===s.id?"กดอีกครั้งเพื่อลบหุ้น":"ลบหุ้น"}</button></div>
+ <div class="two"><div><div class="k">แผนและความคิดของฉัน</div><textarea ${ids} data-f="thesis" placeholder="ทำไมเลือกตัวนี้ จะซื้อเมื่อเห็นอะไร จะขายเมื่อไร ถ้าผิดทางจะทำอย่างไร">${esc(s.thesis)}</textarea></div>
+ <div><div class="k">ผลที่เกิดจริงและบทเรียน</div><textarea ${ids} data-f="outcome" placeholder="เกิดอะไรขึ้นจริง ตรงแผนไหม ครั้งหน้าจะปรับอะไร">${esc(s.outcome)}</textarea></div></div></div>`;
+}
+function render(){
+ let cost=0,val=0,up=0,r=0,bad=0;
+ for(const s of S.stocks){const c=calc(s);cost+=c.c;val+=c.val;up+=c.up;r+=c.r;if(c.q>0&&c.px&&c.upP<=-(+s.cut||0))bad++}
+ const tot=up+r;
+ document.getElementById("sum").innerHTML=
+ `<div><span class="k">เงินลงทุนที่ถืออยู่</span><div class="v">${f(cost)}</div></div>
+ <div><span class="k">มูลค่าตลาด</span><div class="v">${f(val)}</div></div>
+ <div><span class="k">ยังไม่ขาย</span><div class="v ${cls(up)}">${sg(up)}${cost?` (${sg(up/cost*100)}%)`:""}</div></div>
+ <div><span class="k">ขายแล้ว</span><div class="v ${cls(r)}">${sg(r)}</div></div>
+ <div><span class="k">รวมทั้งหมด</span><div class="v ${cls(tot)}">${sg(tot)}</div></div>
+ <div><span class="k">หุ้นที่ควรปรับพอร์ต</span><div class="v ${bad?"dn":""}">${bad} ตัว</div></div>`;
+ document.getElementById("list").innerHTML=S.stocks.map(stockHtml).join("")||'<div class="card note">เริ่มจากเพิ่มหุ้นตัวแรกด้านบน</div>';
+}
+const getS=id=>S.stocks.find(x=>x.id===id);
+document.addEventListener("change",e=>{
+ const t=e.target,fl=t.dataset.f;if(!fl)return;
+ const s=getS(t.dataset.s);if(!s)return;
+ if(t.dataset.l){const l=s.lots.find(x=>x.id===t.dataset.l);if(!l)return;
+  if(fl==="done"){l.done=t.checked;if(l.done){if(!l.price)l.price=+s.price||+l.trigger||"";if(!l.date)l.date=today()}}
+  else l[fl]=t.type==="number"?(t.value===""?"":+t.value):t.value;
+ }else s[fl]=t.type==="number"?(t.value===""?"":+t.value):t.value;
+ save();render();
+});
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;
+ const a=b.dataset.a,s=getS(b.dataset.s);
+ if(a==="px"){fetchPrices();return}
+ if(a==="addStock"){
+  const sym=document.getElementById("nSym").value.trim().toUpperCase();if(!sym)return;
+  S.stocks.push({id:uid(),sym,tf:document.getElementById("nTf").value,price:+document.getElementById("nPx").value||"",cut:+document.getElementById("nCut").value||10,thesis:"",outcome:"",lots:[]});
+  document.getElementById("nSym").value="";document.getElementById("nPx").value="";
+ }else if(a==="addBuy"||a==="addSell"){s.lots.push({id:uid(),side:a==="addBuy"?"buy":"sell",trigger:"",qty:100,done:false,price:"",date:"",note:""})}
+ else if(a==="auto"){const px=+s.price;if(!px){s.hint="ใส่ราคาปัจจุบันของหุ้นตัวนี้ก่อน แล้วกดแผนตัวอย่างอีกครั้ง";render();return}const st=TF[s.tf][1]/100,N=TF[s.tf][2],r2=n=>Math.round(n*100)/100;
+  for(let k=1;k<=N;k++)s.lots.push({id:uid(),side:"buy",trigger:r2(px*(1-st*k)),qty:100,done:false,price:"",date:"",note:""});
+  for(let k=1;k<=N;k++)s.lots.push({id:uid(),side:"sell",trigger:r2(px*(1+st*k)),qty:100,done:false,price:"",date:"",note:""});}
+ else if(a==="delLot"){s.lots=s.lots.filter(x=>x.id!==b.dataset.l)}
+ else if(a==="delStock"){if(pend===s.id){S.stocks=S.stocks.filter(x=>x.id!==s.id);pend=null}else{pend=s.id;setTimeout(()=>{pend=null;render()},4000)}}
+ else if(a==="exp"){document.getElementById("bk").value=JSON.stringify(S);document.getElementById("bkm").textContent="คัดลอกข้อความนี้เก็บไว้";return}
+ else if(a==="imp"){try{const d=JSON.parse(document.getElementById("bk").value);if(!Array.isArray(d.stocks))throw 0;S=d;save();document.getElementById("bkm").textContent="นำเข้าแล้ว"}catch(x){document.getElementById("bkm").textContent="ข้อความไม่ถูกต้อง นำเข้าไม่ได้";return}}
+ save();render();
+});
+async function fetchPrices(){
+ const m=document.getElementById("pxm");
+ if(!S.stocks.length){m.textContent="เพิ่มหุ้นก่อน";return}
+ let sm=null;try{sm=await claude.use("sample")}catch(e){}
+ if(!sm){m.textContent="หน้านี้ดึงราคาอัตโนมัติไม่ได้ ให้กรอกราคาเอง";return}
+ m.textContent="กำลังค้นหาราคา อาจใช้เวลาครู่หนึ่ง...";
+ const list=S.stocks.map(s=>({id:s.id,ticker:s.yh||s.sym}));
+ const q="Find the latest available share price for each Yahoo Finance ticker below, in the stock's local trading currency. Thai SET stocks use the .BK suffix on Yahoo; if a ticker has no suffix and looks like a Thai stock, use ticker.BK. Do not guess: if you cannot find a price, use null. Reply with only a JSON array of {id, price, asof}, where price is a number or null and asof is a short Thai note with the date, and whether it is a delayed quote or the previous close. Tickers: "+JSON.stringify(list);
+ try{
+  const r=await sm.json(q,{webSearch:true,cache:false});
+  let n=0;
+  for(const x of (Array.isArray(r)?r:[])){const s=getS(x&&x.id);const p=x&&+x.price;if(s&&p>0){s.price=p;s.asof=String(x.asof||"").slice(0,80);n++}}
+  save();render();
+  m.textContent="อัปเดต "+n+" จาก "+list.length+" ตัว ราคานี้ค้นจากเว็บ ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
+ }catch(e){
+  m.textContent=e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้ค้นหา กรอกราคาเอง":"ดึงราคาไม่สำเร็จ ลองใหม่หรือกรอกเอง";
+ }
+}
+load();render();
+</script>
+</body>
+</html>
