@@ -64,9 +64,9 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 <div id="list"></div>
 <div class="card">
 <h2>สำรองข้อมูล</h2>
-<p class="note">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ควรกดส่งออกแล้วเก็บข้อความไว้เป็นระยะ ราคาปัจจุบันต้องกรอกเอง ค่าคอมมิชชั่นยังไม่ถูกคำนวณ</p>
-<textarea id="bk" placeholder="ข้อความสำรองจะแสดงที่นี่ หรือวางข้อความเพื่อนำเข้า"></textarea>
-<div class="row" style="margin-top:8px"><button data-a="exp">ส่งออก</button><button data-a="imp">นำเข้า</button><span id="bkm" class="note"></span></div>
+<p class="note">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ควรส่งออกเป็นไฟล์ JSON เก็บไว้เป็นระยะ ราคาปัจจุบันต้องกรอกเอง ค่าคอมมิชชั่นยังไม่ถูกคำนวณ</p>
+
+<div class="row" style="margin-top:8px"><button class="p" data-a="expf">ส่งออกเป็นไฟล์ JSON</button><button class="p" data-a="impf">นำเข้าจากไฟล์ JSON</button><input type="file" id="impfile" accept=".json,application/json" hidden><span id="bkm" class="note"></span></div>
 </div>
 <p class="note">เครื่องมือช่วยจดแผนและคำนวณเท่านั้น ไม่ใช่คำแนะนำการลงทุน ตัวเลข % ไม้ตัวอย่างปรับแก้ได้ทุกช่อง</p>
 </div>
@@ -172,6 +172,8 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-a]");if(!b)return;
  const a=b.dataset.a,s=getS(b.dataset.s);
+ if(a==="expf"){exportFile();return}
+ if(a==="impf"){document.getElementById("impfile").click();return}
  if(a==="px"){fetchPrices();return}
  if(a==="addStock"){
   const sym=document.getElementById("nSym").value.trim().toUpperCase();if(!sym)return;
@@ -205,6 +207,17 @@ async function fetchPrices(){
   m.textContent=e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้ค้นหา กรอกราคาเอง":"ดึงราคาไม่สำเร็จ ลองใหม่หรือกรอกเอง";
  }
 }
+function applyData(txt){const d=JSON.parse(txt);if(!d||!Array.isArray(d.stocks))throw 0;try{localStorage.setItem(KEY+".prev",JSON.stringify(S))}catch(e){}S=d;save();render()}
+async function exportFile(){
+ const m=document.getElementById("bkm"),txt=JSON.stringify(S,null,1);let d=null;
+ try{d=await claude.use("downloads")}catch(e){}
+ if(!d){m.textContent="บันทึกเป็นไฟล์ไม่ได้ในหน้านี้ ลองเปิดในเบราว์เซอร์บนคอมพิวเตอร์";return}
+ try{await d.save({filename:"stock-plan-"+today()+".json",data:txt});m.textContent="ส่งออกแล้ว"}catch(e){m.textContent=e&&e.code==="declined"?"ยกเลิกการบันทึก":"บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"}
+}
+document.getElementById("impfile").addEventListener("change",async e=>{
+ const fl=e.target.files[0],m=document.getElementById("bkm");if(!fl)return;
+ try{applyData(await fl.text());m.textContent="นำเข้าจาก "+fl.name+" แล้ว (ข้อมูลเดิมถูกแทนที่)"}catch(x){m.textContent="ไฟล์ไม่ถูกต้อง นำเข้าไม่ได้"}
+ e.target.value=""});
 load();render();
 </script>
 </body>
