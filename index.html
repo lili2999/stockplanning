@@ -1,262 +1,1424 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
 <head>
-<meta charset="utf-8">
-<title>แผนซื้อขายหุ้นเป็นไม้</title>
-<meta name="claude:search" content="เว็บแอปวางแผนลงทุนหุ้นแบบแบ่งไม้ซื้อและขายตาม timeframe ใส่ราคาปัจจุบัน จุดซื้อ จุดขาย แล้วดูกำไรขาดทุนเป็นเปอร์เซ็นต์และจำนวนเงิน มีช่องบันทึกแผนความคิดและผลจริง และเตือนเมื่อพอร์ตเสียหายเกินกำหนด คล้ายสมุดบันทึกเทรดหุ้นแนวหมอส่องกล้อง">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap">
-<style>
-:root{--bg:#f1f3f6;--card:#fff;--tx:#14202b;--mut:#5d6b78;--bd:#d6dce3;--ac:#2f5d8a;--up:#1b8556;--dn:#c4343a;--warn:#fff1d6;--warnt:#7a4a00;--soft:#e8eef5;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--card:#18212b;--tx:#e6ebf0;--mut:#93a1ae;--bd:#2c3945;--ac:#7fb0e0;--up:#4cc48f;--dn:#ff7a7f;--warn:#3a2d10;--warnt:#ffd58a;--soft:#223040}}
-:root[data-theme="dark"]{--bg:#10161d;--card:#18212b;--tx:#e6ebf0;--mut:#93a1ae;--bd:#2c3945;--ac:#7fb0e0;--up:#4cc48f;--dn:#ff7a7f;--warn:#3a2d10;--warnt:#ffd58a;--soft:#223040}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif}
-.w{max-width:1000px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0}
-.sub{color:var(--mut);margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.sum div{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
-.k{color:var(--mut);font-size:13px}.v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
-.up{color:var(--up)}.dn{color:var(--dn)}
-input,select,textarea,button{font:inherit;color:var(--tx)}
-input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;min-width:0}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-textarea{width:100%;min-height:76px;resize:vertical}
-button{background:var(--soft);border:1px solid var(--bd);border-radius:6px;padding:6px 11px;cursor:pointer}
-button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) button.p{color:#0b1520}}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
-.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.tag{font-size:12px;border-radius:99px;padding:1px 9px;background:var(--soft)}
-.m{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
-.m b{display:block;font-variant-numeric:tabular-nums}
-.alert{background:var(--warn);color:var(--warnt);border-radius:6px;padding:8px 10px;margin:8px 0}
-.lots{overflow-x:auto}
-.lot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
-.lot input[type=number]{width:96px}.lot input[type=date]{width:140px}.lot .nt{flex:1;min-width:140px}
-.side{font-weight:700;width:38px}.b{color:var(--ac)}.s{color:var(--dn)}
-.sig{font-weight:700;border-radius:6px;padding:1px 8px;background:var(--up);color:#fff}
-.dist{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-@media(max-width:640px){.two{grid-template-columns:1fr}}
-.note{color:var(--mut);font-size:13px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPlan TH | แดชบอร์ดแผนการลงทุนในหุ้น</title>
+  <!-- Google Fonts: Prompt for Thai & Inter for clean numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-family: 'Inter', 'Prompt', sans-serif;
+    }
+    @keyframes soft-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.78; transform: scale(1.02); }
+    }
+    .animate-soft-pulse {
+      animation: soft-pulse 1.8s ease-in-out infinite;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+  </style>
 </head>
-<body>
-<div class="w">
-<h1>แผนซื้อขายหุ้นเป็นไม้</h1>
-<p class="sub">วางไม้ซื้อ ไม้ขาย ตาม timeframe แล้วดูว่าราคาปัจจุบันถึงจุดไหน กำไรขาดทุนเท่าไร</p>
-<div class="row" style="margin-bottom:10px"><button class="p" data-a="px">อัปเดตราคาและ RSI จากเว็บ</button><span id="pxm" class="note"></span></div>
-<div class="row" id="pxrow" style="display:none;margin-bottom:10px"><label style="flex:1;min-width:260px">URL พร็อกซีของฉัน (Cloudflare Worker ถ้ามี)<input id="proxy" placeholder="https://xxx.workers.dev" style="width:100%"></label></div>
-<div class="sum" id="sum"></div>
-<div class="card">
-<div class="row">
-<label>ชื่อหุ้น<input id="nSym" placeholder="เช่น PTT" size="8"></label>
-<label>Timeframe<select id="nTf"><option value="D">Day (สั้น 2 ไม้)</option><option value="W" selected>Week (สวิง 3 ไม้)</option><option value="M">Month (กลาง-ยาว 5 ไม้)</option></select></label>
-<label>ราคาปัจจุบัน<input id="nPx" type="number" step="any" style="width:100px"></label>
-<label>ตัดขาดทุนที่ (%)<input id="nCut" type="number" value="10" style="width:90px"></label>
-<button class="p" data-a="addStock">เพิ่มหุ้น</button>
-</div>
-</div>
-<div id="list"></div>
-<div class="card">
-<h2>สำรองข้อมูล</h2>
-<p class="note">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ควรส่งออกเป็นไฟล์ JSON เก็บไว้เป็นระยะ ราคาปัจจุบันต้องกรอกเอง ค่าคอมมิชชั่นยังไม่ถูกคำนวณ</p>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen antialiased">
 
-<div class="row" style="margin-top:8px"><button class="p" data-a="expf">ส่งออกเป็นไฟล์ JSON</button><button class="p" data-a="impf">นำเข้าจากไฟล์ JSON</button><input type="file" id="impfile" accept=".json,application/json" hidden><span id="bkm" class="note"></span></div>
-</div>
-<p class="note">เครื่องมือช่วยจดแผนและคำนวณเท่านั้น ไม่ใช่คำแนะนำการลงทุน ตัวเลข % ไม้ตัวอย่างปรับแก้ได้ทุกช่อง</p>
-</div>
-<script>
-const KEY="stockplan.v1";let S={stocks:[]},pend=null;
-const uid=()=>Math.random().toString(36).slice(2,9);
-const f=(n,d=2)=>Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d});
-const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
-const TF={D:["Day",10,2],W:["Week",10,3],M:["Month",10,5]};
-function load(){try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const cls=n=>n>0?"up":n<0?"dn":"";
-const sg=n=>(n>0?"+":"")+f(n);
-function calc(s){
- const ex=s.lots.map((l,i)=>({...l,i})).filter(l=>l.done).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||a.i-b.i);
- let q=0,c=0,r=0,rc=0;
- for(const l of ex){const p=+l.price||0,n=+l.qty||0;
-  if(l.side==="buy"){c+=p*n;q+=n}
-  else{const m=Math.min(n,q),a=q?c/q:0;r+=(p-a)*m;rc+=a*m;c-=a*m;q-=m}}
- const px=+s.price||0,val=q*px,up=px?val-c:0;
- return{q,c,avg:q?c/q:0,val,up,upP:c?up/c*100:0,r,rP:rc?r/rc*100:0,px};
-}
-function rsiBadge(s){const r=+s.rsi;if(!r)return"";const os=+s.os||30,ob=+s.ob||70;
- return r<=os?'<span class="sig">RSI oversold ช่วงซื้อ</span>':r>=ob?'<span class="sig" style="background:var(--dn)">RSI overbought ช่วงขาย</span>':'<span class="tag">RSI กลางๆ</span>'}
-function lotHtml(s,l,c){
- const px=+s.price||0,t=+l.trigger||0;let sig="",dist="";
- const rs=+s.rsi||0,os=+s.os||30,ob=+s.ob||70,dy=(+s.div&&c.avg)?(+s.div)/c.avg*100:0;
- if(!l.done&&px&&t){
-  if(l.side==="buy"&&px<=t)sig='<span class="sig">ถึงจุดซื้อ'+(rs&&rs<=os?' + RSI oversold':'')+'</span>';
-  if(l.side==="sell"&&px>=t){
-   const g=c.avg?(px/c.avg-1)*100:null;
-   if(g!==null&&dy&&g<=dy)sig='<span class="sig" style="background:var(--mut)">ราคาถึงแต่ยังไม่ขาย กำไร '+f(g)+'% ไม่เกินปันผล '+f(dy)+'%</span>';
-   else sig='<span class="sig">ถึงจุดขาย'+(rs&&rs>=ob?' + RSI overbought':'')+'</span>';
-  }
-  dist='<span class="dist">ห่างจากราคาปัจจุบัน '+(t/px*100-100>0?"+":"")+f(t/px*100-100)+'%'+(l.side==="sell"&&c.avg?' · กำไรที่จุดนี้ '+f((t/c.avg-1)*100)+'%'+(dy&&(t/c.avg-1)*100<=dy?' (ไม่เกินปันผล '+f(dy)+'%)':''):'')+'</span>';
- }
- const ids=`data-s="${s.id}" data-l="${l.id}"`;
- let h=`<div class="lot"><span class="side ${l.side==="buy"?"b":"s"}">${l.side==="buy"?"ซื้อ":"ขาย"}</span>
- <label>จุดตามแผน <input type="number" step="any" value="${esc(l.trigger)}" ${ids} data-f="trigger"></label>
- <label>จำนวนหุ้น <input type="number" step="any" value="${esc(l.qty)}" ${ids} data-f="qty"></label>
- <label><input type="checkbox" ${l.done?"checked":""} ${ids} data-f="done"> ทำแล้ว</label>${sig}${dist}`;
- if(l.done){
-  const tot=(+l.price||0)*(+l.qty||0);
-  h+=`<label>ราคาจริง <input type="number" step="any" value="${esc(l.price)}" ${ids} data-f="price"></label>
-  <label>วันที่ <input type="date" value="${esc(l.date)}" ${ids} data-f="date"></label>
-  <span class="dist">มูลค่า ${f(tot)} บาท</span>
-  <input class="nt" placeholder="ทำไมถึงทำ / ผลที่เกิด" value="${esc(l.note)}" ${ids} data-f="note">`;
- }
- return h+`<button ${ids} data-a="delLot" title="ลบไม้นี้">ลบ</button></div>`;
-}
-function stockHtml(s){
- const c=calc(s),cut=+s.cut||0;
- const bad=c.q>0&&c.px&&c.upP<=-cut;
- const ids=`data-s="${s.id}"`;
- return `<div class="card"><div class="hd"><div><h2>${esc(s.sym)} <span class="tag">${TF[s.tf][0]}</span></h2></div>
- <div class="row"><label>ราคาปัจจุบัน<input type="number" step="any" value="${esc(s.price)}" ${ids} data-f="price" placeholder="ใส่ราคา" style="width:110px"></label>
- <label>ชื่อใน Yahoo<input value="${esc(s.yh)}" ${ids} data-f="yh" placeholder="${esc(s.sym)}.BK" style="width:110px"></label><label>ตัดขาดทุนที่ (%)<input type="number" value="${esc(s.cut)}" ${ids} data-f="cut" style="width:90px"></label></div></div>${s.asof?`<div class="note">ราคา ณ ${esc(s.asof)}</div>`:""}
- <div class="row" style="margin:6px 0"><label>RSI ปัจจุบัน (${TF[s.tf][0]})<input type="number" step="any" value="${esc(s.rsi)}" ${ids} data-f="rsi" style="width:90px"></label><label>Oversold ≤<input type="number" value="${esc(s.os||30)}" ${ids} data-f="os" style="width:80px"></label><label>Overbought ≥<input type="number" value="${esc(s.ob||70)}" ${ids} data-f="ob" style="width:80px"></label><label>ปันผล บาท/หุ้น/ปี<input type="number" step="any" value="${esc(s.div)}" ${ids} data-f="div" style="width:120px"></label>${rsiBadge(s)}</div>
- ${bad?`<div class="alert">ขาดทุน ${f(c.upP)}% เลยเกณฑ์ตัดขาดทุน ${f(cut)}% ควรทบทวนว่าจะลดหรือขายออกเพื่อปรับพอร์ต</div>`:""}
- <div class="m">
- <div><span class="k">ถืออยู่</span><b>${f(c.q,0)} หุ้น</b></div>
- <div><span class="k">ต้นทุนเฉลี่ย</span><b>${f(c.avg)}</b></div>
- <div><span class="k">ปันผลต่อราคาตลาด</span><b>${+s.div&&c.px?f(s.div/c.px*100)+"%":"-"}</b></div>
- <div><span class="k">ปันผลต่อต้นทุน</span><b>${+s.div&&c.avg?f(s.div/c.avg*100)+"%":"-"}</b></div>
- <div><span class="k">มูลค่าตลาด</span><b>${f(c.val)}</b></div>
- <div><span class="k">ยังไม่ขาย (บาท)</span><b class="${cls(c.up)}">${sg(c.up)}</b></div>
- <div><span class="k">ยังไม่ขาย (%)</span><b class="${cls(c.up)}">${c.c?sg(c.upP)+"%":"-"}</b></div>
- <div><span class="k">ขายแล้ว (บาท)</span><b class="${cls(c.r)}">${sg(c.r)}</b></div>
- <div><span class="k">ขายแล้ว (%)</span><b class="${cls(c.r)}">${c.rP?sg(c.rP)+"%":"-"}</b></div></div>
- ${(!(+s.price)&&s.hint)?`<div class="alert">${esc(s.hint)}</div>`:""}<div class="lots">${s.lots.map(l=>lotHtml(s,l,c)).join("")||'<p class="note">ยังไม่มีไม้ กดเพิ่มไม้ซื้อหรือใช้แผนตัวอย่าง</p>'}</div>
- <div class="row" style="margin:8px 0"><button ${ids} data-a="addBuy">+ ไม้ซื้อ</button><button ${ids} data-a="addSell">+ ไม้ขาย</button>
- <button ${ids} data-a="auto">แผนตัวอย่าง ${TF[s.tf][0]}: ซื้อ ${TF[s.tf][2]} ไม้ + ขาย ${TF[s.tf][2]} ไม้ ห่าง ${TF[s.tf][1]}%</button>
- <label style="flex-direction:row;align-items:center;gap:6px;color:var(--mut);font-size:13px">Timeframe
- <select ${ids} data-f="tf">${Object.keys(TF).map(k=>`<option value="${k}" ${k===s.tf?"selected":""}>${TF[k][0]}</option>`).join("")}</select></label>
- <button ${ids} data-a="delStock">${pend===s.id?"กดอีกครั้งเพื่อลบหุ้น":"ลบหุ้น"}</button></div>
- <div class="two"><div><div class="k">แผนและความคิดของฉัน</div><textarea ${ids} data-f="thesis" placeholder="ทำไมเลือกตัวนี้ จะซื้อเมื่อเห็นอะไร จะขายเมื่อไร ถ้าผิดทางจะทำอย่างไร">${esc(s.thesis)}</textarea></div>
- <div><div class="k">ผลที่เกิดจริงและบทเรียน</div><textarea ${ids} data-f="outcome" placeholder="เกิดอะไรขึ้นจริง ตรงแผนไหม ครั้งหน้าจะปรับอะไร">${esc(s.outcome)}</textarea></div></div></div>`;
-}
-function render(){
- let cost=0,val=0,up=0,r=0,bad=0;
- for(const s of S.stocks){const c=calc(s);cost+=c.c;val+=c.val;up+=c.up;r+=c.r;if(c.q>0&&c.px&&c.upP<=-(+s.cut||0))bad++}
- const tot=up+r;
- document.getElementById("sum").innerHTML=
- `<div><span class="k">เงินลงทุนที่ถืออยู่</span><div class="v">${f(cost)}</div></div>
- <div><span class="k">มูลค่าตลาด</span><div class="v">${f(val)}</div></div>
- <div><span class="k">ยังไม่ขาย</span><div class="v ${cls(up)}">${sg(up)}${cost?` (${sg(up/cost*100)}%)`:""}</div></div>
- <div><span class="k">ขายแล้ว</span><div class="v ${cls(r)}">${sg(r)}</div></div>
- <div><span class="k">รวมทั้งหมด</span><div class="v ${cls(tot)}">${sg(tot)}</div></div>
- <div><span class="k">หุ้นที่ควรปรับพอร์ต</span><div class="v ${bad?"dn":""}">${bad} ตัว</div></div>`;
- document.getElementById("list").innerHTML=S.stocks.map(stockHtml).join("")||'<div class="card note">เริ่มจากเพิ่มหุ้นตัวแรกด้านบน</div>';
-}
-const getS=id=>S.stocks.find(x=>x.id===id);
-document.addEventListener("change",e=>{
- const t=e.target,fl=t.dataset.f;if(!fl)return;
- const s=getS(t.dataset.s);if(!s)return;
- if(t.dataset.l){const l=s.lots.find(x=>x.id===t.dataset.l);if(!l)return;
-  if(fl==="done"){l.done=t.checked;if(l.done){if(!l.price)l.price=+s.price||+l.trigger||"";if(!l.date)l.date=today()}}
-  else l[fl]=t.type==="number"?(t.value===""?"":+t.value):t.value;
- }else s[fl]=t.type==="number"?(t.value===""?"":+t.value):t.value;
- save();render();
-});
-document.addEventListener("click",e=>{
- const b=e.target.closest("[data-a]");if(!b)return;
- const a=b.dataset.a,s=getS(b.dataset.s);
- if(a==="expf"){exportFile();return}
- if(a==="impf"){document.getElementById("impfile").click();return}
- if(a==="px"){fetchPrices();return}
- if(a==="addStock"){
-  const sym=document.getElementById("nSym").value.trim().toUpperCase();if(!sym)return;
-  S.stocks.push({id:uid(),sym,tf:document.getElementById("nTf").value,price:+document.getElementById("nPx").value||"",cut:+document.getElementById("nCut").value||10,thesis:"",outcome:"",lots:[]});
-  document.getElementById("nSym").value="";document.getElementById("nPx").value="";
- }else if(a==="addBuy"||a==="addSell"){s.lots.push({id:uid(),side:a==="addBuy"?"buy":"sell",trigger:"",qty:100,done:false,price:"",date:"",note:""})}
- else if(a==="auto"){const px=+s.price;if(!px){s.hint="ใส่ราคาปัจจุบันของหุ้นตัวนี้ก่อน แล้วกดแผนตัวอย่างอีกครั้ง";render();return}const st=TF[s.tf][1]/100,N=TF[s.tf][2],r2=n=>Math.round(n*100)/100;
-  for(let k=1;k<=N;k++)s.lots.push({id:uid(),side:"buy",trigger:r2(px*(1-st*k)),qty:100,done:false,price:"",date:"",note:""});
-  for(let k=1;k<=N;k++)s.lots.push({id:uid(),side:"sell",trigger:r2(px*(1+st*k)),qty:100,done:false,price:"",date:"",note:""});}
- else if(a==="delLot"){s.lots=s.lots.filter(x=>x.id!==b.dataset.l)}
- else if(a==="delStock"){if(pend===s.id){S.stocks=S.stocks.filter(x=>x.id!==s.id);pend=null}else{pend=s.id;setTimeout(()=>{pend=null;render()},4000)}}
- else if(a==="exp"){document.getElementById("bk").value=JSON.stringify(S);document.getElementById("bkm").textContent="คัดลอกข้อความนี้เก็บไว้";return}
- else if(a==="imp"){try{const d=JSON.parse(document.getElementById("bk").value);if(!Array.isArray(d.stocks))throw 0;S=d;save();document.getElementById("bkm").textContent="นำเข้าแล้ว"}catch(x){document.getElementById("bkm").textContent="ข้อความไม่ถูกต้อง นำเข้าไม่ได้";return}}
- save();render();
-});
-let LASTERR="";
-const PROXIES=[u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u),u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u),u=>"https://corsproxy.io/?"+encodeURIComponent(u)];
-async function yget(tk,iv,rg){
- const u="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(tk)+"?interval="+iv+"&range="+rg;
- let last,mine="";try{mine=(localStorage.getItem(KEY+".proxy")||"").trim()}catch(e){}
- const L=(mine?[x=>mine+(mine.includes("?")?"&":"?")+"url="+encodeURIComponent(x)]:[]).concat(PROXIES);
- for(const p of L){try{const r=await fetch(p(u));if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();const res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(res)return res;throw new Error("ไม่พบหุ้นนี้")}catch(e){last=e;LASTERR=String(e&&e.message||e).slice(0,60)}}
- throw last||new Error("no data");
-}
-function rsi14(c){
- const a=c.filter(x=>x!=null&&isFinite(x));if(a.length<15)return null;
- let g=0,l=0;for(let i=1;i<=14;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d}
- g/=14;l/=14;
- for(let i=15;i<a.length;i++){const d=a[i]-a[i-1];g=(g*13+(d>0?d:0))/14;l=(l*13+(d<0?-d:0))/14}
- return l===0?100:100-100/(1+g/l);
-}
-async function fetchYahoo(m){
- let n=0,nr=0;const bad=[];
- for(let i=0;i<S.stocks.length;i++){
-  const s=S.stocks[i];m.textContent="กำลังดึง "+s.sym+" ("+(i+1)+"/"+S.stocks.length+")...";
-  const iv={D:"1d",W:"1wk",M:"1mo"}[s.tf],rg={D:"6mo",W:"2y",M:"10y"}[s.tf];
-  const sy=s.sym,cands=s.yh?[s.yh]:(sy.includes(".")?[sy]:[sy+".BK",sy]);
-  let ok=false;
-  for(const tk of cands){try{
-   const r=await yget(tk,iv,rg),mt=r.meta||{},q=r.indicators&&r.indicators.quote&&r.indicators.quote[0],cl=(q&&q.close)||[];
-   const p=+mt.regularMarketPrice;
-   if(p>0){s.price=p;s.asof=(mt.regularMarketTime?new Date(mt.regularMarketTime*1000).toLocaleString("th-TH"):"")+" ("+tk+", Yahoo อาจดีเลย์)";n++;ok=true}
-   const rv=rsi14(cl);if(ok&&rv!=null){s.rsi=Math.round(rv*10)/10;nr++}
-   if(ok)break;
-  }catch(e){}}
-  if(!ok)bad.push(s.sym);
- }
- save();render();
- m.textContent="อัปเดต "+n+" จาก "+S.stocks.length+" ตัว (RSI "+nr+" ตัว) จาก Yahoo ผ่านพร็อกซีสาธารณะ"+(bad.length?" ดึงไม่ได้: "+bad.join(", ")+(LASTERR?" ("+LASTERR+")":""):"")+" ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
-}
-async function fetchPrices(){
- const m=document.getElementById("pxm");
- if(!S.stocks.length){m.textContent="เพิ่มหุ้นก่อน";return}
- if(typeof claude==="undefined"){return fetchYahoo(m)}
- let sm=null;try{sm=await claude.use("sample")}catch(e){}
- if(!sm){m.textContent="หน้านี้ดึงราคาอัตโนมัติไม่ได้ ให้กรอกราคาเอง";return}
- m.textContent="กำลังค้นหาราคา อาจใช้เวลาครู่หนึ่ง...";
- const list=S.stocks.map(s=>({id:s.id,ticker:s.yh||s.sym,timeframe:{D:"daily",W:"weekly",M:"monthly"}[s.tf]}));
- const q="Find the latest available share price for each Yahoo Finance ticker below, in the stock's local trading currency. Thai SET stocks use the .BK suffix on Yahoo; if a ticker has no suffix and looks like a Thai stock, use ticker.BK. Do not guess: if you cannot find a price, use null. Also find the RSI(14) of each ticker on the candle timeframe given (daily, weekly or monthly) from a charting or technical-analysis site; never calculate or guess it. Reply with only a JSON array of {id, price, rsi, asof}, where price and rsi are numbers or null and asof is a short Thai note with the date, and whether it is a delayed quote or the previous close. Tickers: "+JSON.stringify(list);
- try{
-  const r=await sm.json(q,{webSearch:true,cache:false});
-  let n=0,nr=0;
-  for(const x of (Array.isArray(r)?r:[])){const s=getS(x&&x.id);const p=x&&+x.price;if(s&&p>0){s.price=p;s.asof=String(x.asof||"").slice(0,80);n++}if(s&&+x.rsi>0&&+x.rsi<=100){s.rsi=Math.round(+x.rsi*10)/10;nr++}}
-  save();render();
-  m.textContent="อัปเดต "+n+" จาก "+list.length+" ตัว (RSI "+nr+" ตัว) ราคาและ RSI ค้นจากเว็บ ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
- }catch(e){
-  m.textContent=e&&e.code==="not_granted"?"ยังไม่ได้อนุญาตให้ค้นหา กรอกราคาเอง":"ดึงราคาไม่สำเร็จ ลองใหม่หรือกรอกเอง";
- }
-}
-function applyData(txt){const d=JSON.parse(txt);if(!d||!Array.isArray(d.stocks))throw 0;try{localStorage.setItem(KEY+".prev",JSON.stringify(S))}catch(e){}S=d;save();render()}
-async function exportFile(){
- const m=document.getElementById("bkm"),txt=JSON.stringify(S,null,1);let d=null;
- try{d=await claude.use("downloads")}catch(e){}
- if(!d){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="stock-plan-"+today()+".json";document.body.appendChild(a);a.click();a.remove();m.textContent="ส่งออกแล้ว";return}
- try{await d.save({filename:"stock-plan-"+today()+".json",data:txt});m.textContent="ส่งออกแล้ว"}catch(e){m.textContent=e&&e.code==="declined"?"ยกเลิกการบันทึก":"บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"}
-}
-document.getElementById("impfile").addEventListener("change",async e=>{
- const fl=e.target.files[0],m=document.getElementById("bkm");if(!fl)return;
- try{applyData(await fl.text());m.textContent="นำเข้าจาก "+fl.name+" แล้ว (ข้อมูลเดิมถูกแทนที่)"}catch(x){m.textContent="ไฟล์ไม่ถูกต้อง นำเข้าไม่ได้"}
- e.target.value=""});
-if(typeof claude==="undefined"){const pr=document.getElementById("pxrow"),pi=document.getElementById("proxy");pr.style.display="flex";try{pi.value=localStorage.getItem(KEY+".proxy")||""}catch(e){}pi.addEventListener("change",()=>{try{localStorage.setItem(KEY+".proxy",pi.value.trim())}catch(e){}})}
-load();render();
-</script>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Layout -->
+  <div class="flex min-h-screen flex-col lg:flex-row">
+
+    <!-- Sidebar (Desktop) / Top Nav (Mobile) -->
+    <aside class="lg:w-64 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+      <div class="flex lg:flex-col justify-between lg:h-screen p-4 lg:p-5 gap-4">
+        <!-- Brand -->
+        <div class="flex items-center justify-between lg:justify-start gap-3">
+          <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('overview')">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-base leading-tight tracking-tight">StockPlan TH</h1>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">วางแผนการลงทุนอัจฉริยะ</p>
+            </div>
+          </div>
+          <!-- Mobile theme toggle -->
+          <button onclick="toggleTheme()" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="สลับโหมดสี">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-600"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="hidden lg:flex flex-col gap-1.5 mt-4">
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">เมนูหลัก</p>
+          <button id="nav-overview" onclick="switchView('overview')" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>หน้ารวมพอร์ต</span>
+          </button>
+          <button id="nav-add" onclick="openAddModal()" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-all">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>เพิ่มหุ้นใหม่</span>
+          </button>
+
+          <div class="mt-6">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">รายการหุ้นในแผน</p>
+            <div id="sidebar-stock-list" class="flex flex-col gap-1 max-h-[38vh] overflow-y-auto pr-1"></div>
+          </div>
+        </nav>
+
+        <!-- Bottom Actions (Desktop) -->
+        <div class="hidden lg:flex flex-col gap-2 pt-4 border-t border-slate-200 dark:border-slate-800/80">
+          <button onclick="exportJSON()" class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            ส่งออก JSON (Backup)
+          </button>
+          <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            นำเข้า JSON
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <div class="flex items-center justify-between pt-2 px-1">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Auto-saved
+            </span>
+            <button onclick="toggleTheme()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-amber-400"></i>
+              <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden text-slate-600"></i>
+              <span class="dark:hidden">โหมดมืด</span>
+              <span class="hidden dark:inline">โหมดสว่าง</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Quick Action Bar -->
+      <div class="flex lg:hidden items-center gap-2 px-4 pb-3 overflow-x-auto">
+        <button onclick="switchView('overview')" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> พอร์ตรวม
+        </button>
+        <button onclick="openAddModal()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มหุ้น
+        </button>
+        <button onclick="exportJSON()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+        </button>
+        <label class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
+          <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      <!-- OVERVIEW DASHBOARD VIEW -->
+      <section id="view-overview" class="space-y-6"></section>
+
+      <!-- STOCK DETAIL VIEW -->
+      <section id="view-detail" class="hidden space-y-6"></section>
+    </main>
+  </div>
+
+  <!-- Add Stock Modal -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-500"></i>
+          เพิ่มหุ้นใหม่เข้าแผน
+        </h3>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddStock(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">สัญลักษณ์หุ้น (Ticker) *</label>
+            <input id="new-symbol" type="text" required placeholder="เช่น PTT.BK, AAPL" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">สกุลเงิน</label>
+            <select id="new-currency" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="THB">THB (฿)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ชื่อบริษัท / คำอธิบายสั้นๆ</label>
+          <input id="new-name" type="text" placeholder="เช่น ปตท. จำกัด (มหาชน)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">ประเภทแผนการลงทุน *</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-400 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50/50 dark:has-[:checked]:bg-indigo-500/10 transition">
+              <input type="radio" name="new-plan-type" value="swing" checked class="mt-1 accent-indigo-500" />
+              <div>
+                <div class="text-sm font-semibold">แผนเล่นรอบ</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">10 ไม้ (D:2 W:3 M:5) + RSI</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-amber-400 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50 dark:has-[:checked]:bg-amber-500/10 transition">
+              <input type="radio" name="new-plan-type" value="speculative" class="mt-1 accent-amber-500" />
+              <div>
+                <div class="text-sm font-semibold">แผนเก็งกำไร</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">3 ไม้ + EMA & แนวรับต้าน</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนทั้งหมด (บาท) *</label>
+            <input id="new-budget" type="number" min="0" step="any" required value="100000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ราคาตลาดปัจจุบัน *</label>
+            <input id="new-price" type="number" min="0" step="any" required placeholder="เช่น 32.50" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 transition">สร้างแผนการลงทุน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center gap-3 text-rose-500">
+        <div class="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-slate-100">ยืนยันการลบหุ้น</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">คุณต้องการลบ <span id="delete-target-symbol" class="font-semibold text-rose-500"></span> ออกจากแผนใช่หรือไม่?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">ยกเลิก</button>
+        <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white transition">ลบรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'stockplan_th_data_v1';
+    const THEME_KEY = 'stockplan_th_theme';
+
+    // Realistic initial mock data
+    function getDefaultStocks() {
+      return [
+        {
+          id: 'stk-ptt',
+          symbol: 'PTT.BK',
+          name: 'บมจ. ปตท.',
+          currency: 'THB',
+          planType: 'swing',
+          budget: 150000,
+          currentPrice: 32.50,
+          alertThreshold: 2.5,
+          lastUpdated: new Date().toISOString(),
+          rsi: { day: 34, week: 46, month: 58 },
+          lots: [
+            { id: 1, tf: 'day', amount: 10000, targetEntry: 32.00, actualEntry: 32.00, targetSell: 35.00, bought: true, note: 'ไม้รับสั้นแนวรับ Day' },
+            { id: 2, tf: 'day', amount: 10000, targetEntry: 31.00, actualEntry: '', targetSell: 34.50, bought: false, note: 'รอ RSI Day < 30' },
+            { id: 3, tf: 'week', amount: 15000, targetEntry: 30.50, actualEntry: '', targetSell: 36.00, bought: false, note: 'โซน EMA200 Week' },
+            { id: 4, tf: 'week', amount: 15000, targetEntry: 29.50, actualEntry: '', targetSell: 36.00, bought: false, note: '' },
+            { id: 5, tf: 'week', amount: 15000, targetEntry: 28.50, actualEntry: '', targetSell: 36.50, bought: false, note: '' },
+            { id: 6, tf: 'month', amount: 17000, targetEntry: 27.50, actualEntry: '', targetSell: 38.00, bought: false, note: 'เก็บสะสมกินปันผล' },
+            { id: 7, tf: 'month', amount: 17000, targetEntry: 26.00, actualEntry: '', targetSell: 38.00, bought: false, note: '' },
+            { id: 8, tf: 'month', amount: 17000, targetEntry: 24.50, actualEntry: '', targetSell: 39.00, bought: false, note: '' },
+            { id: 9, tf: 'month', amount: 17000, targetEntry: 23.00, actualEntry: '', targetSell: 40.00, bought: false, note: '' },
+            { id: 10, tf: 'month', amount: 17000, targetEntry: 21.50, actualEntry: '', targetSell: 40.00, bought: false, note: 'ไม้สุดท้ายวิกฤต' },
+          ],
+          technicals: null
+        },
+        {
+          id: 'stk-aot',
+          symbol: 'AOT.BK',
+          name: 'บมจ. ท่าอากาศยานไทย',
+          currency: 'THB',
+          planType: 'swing',
+          budget: 200000,
+          currentPrice: 61.25,
+          alertThreshold: 2.5,
+          lastUpdated: new Date().toISOString(),
+          rsi: { day: 28, week: 41, month: 52 },
+          lots: [
+            { id: 1, tf: 'day', amount: 15000, targetEntry: 60.50, actualEntry: '', targetSell: 66.00, bought: false, note: 'RSI Day Oversold!' },
+            { id: 2, tf: 'day', amount: 15000, targetEntry: 58.50, actualEntry: '', targetSell: 66.00, bought: false, note: '' },
+            { id: 3, tf: 'week', amount: 20000, targetEntry: 57.00, actualEntry: '', targetSell: 68.00, bought: false, note: '' },
+            { id: 4, tf: 'week', amount: 20000, targetEntry: 55.00, actualEntry: '', targetSell: 68.00, bought: false, note: '' },
+            { id: 5, tf: 'week', amount: 20000, targetEntry: 53.00, actualEntry: '', targetSell: 70.00, bought: false, note: '' },
+            { id: 6, tf: 'month', amount: 22000, targetEntry: 51.00, actualEntry: '', targetSell: 72.00, bought: false, note: '' },
+            { id: 7, tf: 'month', amount: 22000, targetEntry: 49.00, actualEntry: '', targetSell: 72.00, bought: false, note: '' },
+            { id: 8, tf: 'month', amount: 22000, targetEntry: 47.00, actualEntry: '', targetSell: 74.00, bought: false, note: '' },
+            { id: 9, tf: 'month', amount: 22000, targetEntry: 45.00, actualEntry: '', targetSell: 75.00, bought: false, note: '' },
+            { id: 10, tf: 'month', amount: 22000, targetEntry: 43.00, actualEntry: '', targetSell: 75.00, bought: false, note: '' },
+          ],
+          technicals: null
+        },
+        {
+          id: 'stk-cpall',
+          symbol: 'CPALL.BK',
+          name: 'บมจ. ซีพี ออลล์',
+          currency: 'THB',
+          planType: 'speculative',
+          budget: 90000,
+          currentPrice: 63.50,
+          alertThreshold: 2.0,
+          lastUpdated: new Date().toISOString(),
+          rsi: null,
+          lots: [
+            { id: 1, tf: 'spec', amount: 30000, targetEntry: 63.00, actualEntry: 62.75, targetSell: 68.50, stopLoss: 60.50, bought: true, note: 'เบรกแนวต้านย่อย' },
+            { id: 2, tf: 'spec', amount: 30000, targetEntry: 61.50, actualEntry: '', targetSell: 68.50, stopLoss: 59.50, bought: false, note: 'รอย่อทดสอบ EMA20' },
+            { id: 3, tf: 'spec', amount: 30000, targetEntry: 59.50, actualEntry: '', targetSell: 69.00, stopLoss: 57.50, bought: false, note: 'แนวรับ EMA100' },
+          ],
+          technicals: {
+            ema20: 62.40,
+            ema100: 59.80,
+            ema200: 57.90,
+            support1: 61.00,
+            support2: 58.25,
+            resistance1: 65.50,
+            resistance2: 68.50
+          }
+        },
+        {
+          id: 'stk-nvda',
+          symbol: 'NVDA',
+          name: 'NVIDIA Corporation',
+          currency: 'USD',
+          planType: 'speculative',
+          budget: 120000,
+          currentPrice: 136.50,
+          alertThreshold: 2.5,
+          lastUpdated: new Date().toISOString(),
+          rsi: null,
+          lots: [
+            { id: 1, tf: 'spec', amount: 40000, targetEntry: 134.00, actualEntry: '', targetSell: 152.00, stopLoss: 126.00, bought: false, note: 'เล่นตามเทรนด์ AI' },
+            { id: 2, tf: 'spec', amount: 40000, targetEntry: 128.00, actualEntry: '', targetSell: 150.00, stopLoss: 120.00, bought: false, note: 'รับโซน EMA20' },
+            { id: 3, tf: 'spec', amount: 40000, targetEntry: 118.00, actualEntry: '', targetSell: 148.00, stopLoss: 110.00, bought: false, note: 'รับ EMA100' },
+          ],
+          technicals: {
+            ema20: 134.80,
+            ema100: 121.50,
+            ema200: 108.40,
+            support1: 129.00,
+            support2: 116.50,
+            resistance1: 140.00,
+            resistance2: 150.00
+          }
+        },
+        {
+          id: 'stk-aapl',
+          symbol: 'AAPL',
+          name: 'Apple Inc.',
+          currency: 'USD',
+          planType: 'swing',
+          budget: 100000,
+          currentPrice: 242.00,
+          alertThreshold: 2.0,
+          lastUpdated: new Date().toISOString(),
+          rsi: { day: 72, week: 64, month: 68 },
+          lots: [
+            { id: 1, tf: 'day', amount: 8000, targetEntry: 235.00, actualEntry: '', targetSell: 255.00, bought: false, note: 'รอพักตัว RSI Overbought' },
+            { id: 2, tf: 'day', amount: 8000, targetEntry: 228.00, actualEntry: '', targetSell: 255.00, bought: false, note: '' },
+            { id: 3, tf: 'week', amount: 10000, targetEntry: 220.00, actualEntry: '', targetSell: 260.00, bought: false, note: '' },
+            { id: 4, tf: 'week', amount: 10000, targetEntry: 212.00, actualEntry: '', targetSell: 260.00, bought: false, note: '' },
+            { id: 5, tf: 'week', amount: 10000, targetEntry: 205.00, actualEntry: '', targetSell: 265.00, bought: false, note: '' },
+            { id: 6, tf: 'month', amount: 10800, targetEntry: 198.00, actualEntry: '', targetSell: 270.00, bought: false, note: '' },
+            { id: 7, tf: 'month', amount: 10800, targetEntry: 190.00, actualEntry: '', targetSell: 270.00, bought: false, note: '' },
+            { id: 8, tf: 'month', amount: 10800, targetEntry: 182.00, actualEntry: '', targetSell: 275.00, bought: false, note: '' },
+            { id: 9, tf: 'month', amount: 10800, targetEntry: 175.00, actualEntry: '', targetSell: 280.00, bought: false, note: '' },
+            { id: 10, tf: 'month', amount: 10800, targetEntry: 168.00, actualEntry: '', targetSell: 280.00, bought: false, note: '' },
+          ],
+          technicals: null
+        }
+      ];
+    }
+
+    // State
+    let stocks = [];
+    let currentView = 'overview'; // 'overview' | 'detail'
+    let activeStockId = null;
+    let overviewFilter = 'all'; // 'all' | 'swing' | 'speculative'
+    let overviewSearch = '';
+    let isFetchingAll = false;
+
+    // Load & Save
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            stocks = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load localStorage:', e);
+      }
+      stocks = getDefaultStocks();
+      saveData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stocks));
+      } catch (e) {
+        console.error('Failed to save localStorage:', e);
+      }
+    }
+
+    // Theme
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    // Toast notifications (replaces alert())
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-slate-950 border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-700 dark:bg-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Formatting Helpers
+    function fmtMoney(num, digits = 0) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('th-TH', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function fmtPrice(num, currency = 'THB') {
+      const n = Number(num) || 0;
+      const sym = currency === 'USD' ? '$' : '฿';
+      return `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function pctDiff(current, target) {
+      if (!target || !current) return null;
+      return ((current - target) / target) * 100;
+    }
+
+    function getRSIStatus(val) {
+      const n = Number(val);
+      if (isNaN(n) || val === '' || val === null) {
+        return { label: 'N/A', cls: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300' };
+      }
+      if (n <= 30) {
+        return { label: 'Oversold • น่าสะสม', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' };
+      }
+      if (n >= 70) {
+        return { label: 'Overbought • ระวังแรงขาย', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30' };
+      }
+      return { label: 'Neutral • กลาง', cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30' };
+    }
+
+    // Compute Alerts for a stock
+    function getStockAlerts(stock) {
+      const alerts = [];
+      const price = Number(stock.currentPrice) || 0;
+      const thresh = Number(stock.alertThreshold) || 2.5;
+      if (price <= 0) return alerts;
+
+      // Lot entry alerts (only unbought lots)
+      stock.lots.forEach((lot) => {
+        if (lot.bought) return;
+        const target = Number(lot.targetEntry);
+        if (target > 0) {
+          const diff = Math.abs(pctDiff(price, target));
+          if (diff <= thresh) {
+            alerts.push({
+              stockId: stock.id,
+              symbol: stock.symbol,
+              type: 'entry',
+              label: `ไม้ที่ ${lot.id} (${lot.tf === 'spec' ? 'เก็งกำไร' : lot.tf.toUpperCase()}) ใกล้จุดเข้าซื้อ`,
+              targetPrice: target,
+              currentPrice: price,
+              currency: stock.currency,
+              diffPct: pctDiff(price, target),
+              severity: diff <= thresh / 2 ? 'high' : 'medium'
+            });
+          }
+        }
+      });
+
+      // Technical alerts for speculative plan
+      if (stock.planType === 'speculative' && stock.technicals) {
+        const techMap = [
+          { key: 'ema20', name: 'EMA 20' },
+          { key: 'ema100', name: 'EMA 100' },
+          { key: 'ema200', name: 'EMA 200' },
+          { key: 'support1', name: 'แนวรับ 1 (S1)' },
+          { key: 'support2', name: 'แนวรับ 2 (S2)' },
+          { key: 'resistance1', name: 'แนวต้าน 1 (R1)' },
+          { key: 'resistance2', name: 'แนวต้าน 2 (R2)' },
+        ];
+        techMap.forEach(({ key, name }) => {
+          const val = Number(stock.technicals[key]);
+          if (val > 0) {
+            const diff = Math.abs(pctDiff(price, val));
+            if (diff <= thresh) {
+              alerts.push({
+                stockId: stock.id,
+                symbol: stock.symbol,
+                type: 'tech',
+                label: `ใกล้เส้น ${name}`,
+                targetPrice: val,
+                currentPrice: price,
+                currency: stock.currency,
+                diffPct: pctDiff(price, val),
+                severity: diff <= thresh / 2 ? 'high' : 'medium'
+              });
+            }
+          }
+        });
+      }
+      return alerts;
+    }
+
+    // Yahoo Finance Price Fetcher (CORS Proxy + Graceful Fallback)
+    async function fetchYahooPrice(symbol) {
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(proxyUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const meta = data?.chart?.result?.[0]?.meta;
+        const price = meta?.regularMarketPrice;
+        if (typeof price === 'number' && !isNaN(price)) {
+          return Number(price.toFixed(2));
+        }
+        throw new Error('Price not found');
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+      }
+    }
+
+    async function updateSingleStockPrice(stockId) {
+      const stock = stocks.find(s => s.id === stockId);
+      if (!stock) return;
+      showToast(`กำลังดึงราคา ${stock.symbol} จาก Yahoo Finance...`, 'info');
+      try {
+        const price = await fetchYahooPrice(stock.symbol);
+        stock.currentPrice = price;
+        stock.lastUpdated = new Date().toISOString();
+        saveData();
+        renderAll();
+        showToast(`อัปเดตราคา ${stock.symbol} เป็น ${fmtPrice(price, stock.currency)} สำเร็จ`, 'success');
+      } catch (err) {
+        showToast(`ไม่สามารถดึงราคา ${stock.symbol} อัตโนมัติได้ (CORS/ไม่พบ Ticker) — กรุณากรอกราคาเองได้เลย`, 'warning');
+      }
+    }
+
+    async function updateAllPrices() {
+      if (isFetchingAll) return;
+      isFetchingAll = true;
+      renderOverview();
+      let successCount = 0;
+      showToast(`กำลังอัปเดตราคาหุ้นทั้งหมด ${stocks.length} ตัว...`, 'info');
+      for (const s of stocks) {
+        try {
+          const price = await fetchYahooPrice(s.symbol);
+          s.currentPrice = price;
+          s.lastUpdated = new Date().toISOString();
+          successCount++;
+        } catch (e) {
+          // continue silently for individual failures
+        }
+      }
+      isFetchingAll = false;
+      saveData();
+      renderAll();
+      if (successCount > 0) {
+        showToast(`อัปเดตสำเร็จ ${successCount}/${stocks.length} หุ้น`, 'success');
+      } else {
+        showToast(`เบราว์เซอร์บล็อก CORS หรือไม่พบข้อมูล — คุณสามารถแก้ไขราคาด้วยตนเองได้ทันที`, 'warning');
+      }
+    }
+
+    // Navigation
+    function switchView(view, stockId = null) {
+      currentView = view;
+      activeStockId = stockId;
+      document.getElementById('view-overview').classList.toggle('hidden', view !== 'overview');
+      document.getElementById('view-detail').classList.toggle('hidden', view !== 'detail');
+
+      const navOv = document.getElementById('nav-overview');
+      if (navOv) {
+        navOv.className = view === 'overview'
+          ? 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
+          : 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-all';
+      }
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Render Sidebar Stock List
+    function renderSidebarStocks() {
+      const container = document.getElementById('sidebar-stock-list');
+      if (!container) return;
+      container.innerHTML = stocks.map(s => {
+        const isActive = currentView === 'detail' && activeStockId === s.id;
+        const alertCount = getStockAlerts(s).length;
+        return `
+          <button onclick="switchView('detail', '${s.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs transition ${isActive ? 'bg-slate-900 text-white dark:bg-indigo-500/20 dark:text-indigo-200 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0 ${s.planType === 'swing' ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+              <span class="truncate">${s.symbol}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${alertCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white animate-soft-pulse">${alertCount}</span>` : ''}
+              <span class="tabular-nums opacity-70">${fmtPrice(s.currentPrice, s.currency)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Render Overview Dashboard
+    function renderOverview() {
+      const el = document.getElementById('view-overview');
+      const totalBudget = stocks.reduce((acc, s) => acc + (Number(s.budget) || 0), 0);
+      const swingCount = stocks.filter(s => s.planType === 'swing').length;
+      const specCount = stocks.filter(s => s.planType === 'speculative').length;
+      const allAlerts = stocks.flatMap(s => getStockAlerts(s));
+
+      let usedBudget = 0;
+      stocks.forEach(s => {
+        s.lots.forEach(l => {
+          if (l.bought) usedBudget += (Number(l.amount) || 0);
+        });
+      });
+      const usedPct = totalBudget > 0 ? Math.min(100, (usedBudget / totalBudget) * 100) : 0;
+
+      // Filter stocks
+      const filtered = stocks.filter(s => {
+        const matchType = overviewFilter === 'all' || s.planType === overviewFilter;
+        const q = overviewSearch.trim().toLowerCase();
+        const matchSearch = !q || s.symbol.toLowerCase().includes(q) || (s.name || '').toLowerCase().includes(q);
+        return matchType && matchSearch;
+      });
+
+      el.innerHTML = `
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">ภาพรวมพอร์ตการลงทุน</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">ติดตามแผนเล่นรอบ (10 ไม้) และแผนเก็งกำไร (3 ไม้) พร้อมสัญญาณแจ้งเตือนอัตโนมัติ</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="updateAllPrices()" ${isFetchingAll ? 'disabled' : ''} class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition disabled:opacity-50">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${isFetchingAll ? 'animate-spin' : ''}"></i>
+              อัปเดตราคาทั้งหมด
+            </button>
+            <button onclick="openAddModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              เพิ่มหุ้นใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">เงินลงทุนตามแผนรวม</span>
+              <span class="p-2 rounded-xl bg-indigo-500/10 text-indigo-500"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">฿${fmtMoney(totalBudget)}</div>
+            <div class="text-xs text-slate-400 mt-1">จากทั้งหมด ${stocks.length} หุ้นในแผน</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">ประเภทแผนในพอร์ต</span>
+              <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-500"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span class="text-2xl font-bold tabular-nums text-emerald-500">${swingCount}</span>
+              <span class="text-xs text-slate-400">เล่นรอบ</span>
+              <span class="text-slate-300 dark:text-slate-700">|</span>
+              <span class="text-2xl font-bold tabular-nums text-amber-500">${specCount}</span>
+              <span class="text-xs text-slate-400">เก็งกำไร</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1">แยกกลยุทธ์ชัดเจนไม่ปะปน</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">สัญญาณแจ้งเตือน (Alerts)</span>
+              <span class="p-2 rounded-xl ${allAlerts.length > 0 ? 'bg-rose-500/10 text-rose-500 animate-soft-pulse' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}"><i data-lucide="bell-ring" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums ${allAlerts.length > 0 ? 'text-rose-500' : ''}">${allAlerts.length} จุด</div>
+            <div class="text-xs text-slate-400 mt-1">ราคาใกล้จุดเข้าซื้อ / EMA / แนวรับต้าน</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">เงินลงทุนที่ใช้ไปจริง</span>
+              <span class="p-2 rounded-xl bg-sky-500/10 text-sky-500"><i data-lucide="activity" class="w-4 h-4"></i></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">฿${fmtMoney(usedBudget)} <span class="text-sm font-medium text-slate-400">(${usedPct.toFixed(1)}%)</span></div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2.5">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all" style="width:${usedPct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smart Alerts Center -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+              ศูนย์แจ้งเตือนอัจฉริยะ (Smart Alerts Center)
+            </h3>
+            <span class="text-xs text-slate-400">${allAlerts.length} สัญญาณ</span>
+          </div>
+          ${allAlerts.length === 0 ? `
+            <div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+              ยังไม่มีหุ้นที่ราคาเข้าใกล้จุดเข้าซื้อ หรือเส้นเทคนิคสำคัญในระยะแจ้งเตือน
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+              ${allAlerts.slice(0, 9).map(a => `
+                <button onclick="switchView('detail', '${a.stockId}')" class="flex items-center justify-between p-3 rounded-xl border text-left transition hover:scale-[1.01] ${a.severity === 'high' ? 'border-rose-500/40 bg-rose-500/5 hover:bg-rose-500/10' : 'border-amber-500/40 bg-amber-500/5 hover:bg-amber-500/10'}">
+                  <div class="min-w-0 pr-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-bold text-xs">${a.symbol}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.severity === 'high' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-slate-950'}">${a.diffPct >= 0 ? '+' : ''}${a.diffPct.toFixed(2)}%</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">${a.label}</div>
+                  </div>
+                  <div class="text-right shrink-0 tabular-nums">
+                    <div class="text-xs font-bold">${fmtPrice(a.currentPrice, a.currency)}</div>
+                    <div class="text-[10px] text-slate-400">เป้า ${fmtPrice(a.targetPrice, a.currency)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- Stock Table -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl w-fit">
+              <button onclick="setFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${overviewFilter === 'all' ? 'bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'}">ทั้งหมด (${stocks.length})</button>
+              <button onclick="setFilter('swing')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${overviewFilter === 'swing' ? 'bg-white dark:bg-slate-900 shadow-sm text-emerald-600 dark:text-emerald-400' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'}">เล่นรอบ (${swingCount})</button>
+              <button onclick="setFilter('speculative')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition ${overviewFilter === 'speculative' ? 'bg-white dark:bg-slate-900 shadow-sm text-amber-600 dark:text-amber-400' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'}">เก็งกำไร (${specCount})</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${overviewSearch}" oninput="overviewSearch = this.value; renderOverview();" placeholder="ค้นหาชื่อหุ้น..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th class="px-5 py-3.5 font-semibold">หุ้น</th>
+                  <th class="px-4 py-3.5 font-semibold">ประเภทแผน</th>
+                  <th class="px-4 py-3.5 font-semibold text-right">ราคาตลาดปัจจุบัน</th>
+                  <th class="px-4 py-3.5 font-semibold text-right">งบลงทุน (บาท)</th>
+                  <th class="px-4 py-3.5 font-semibold text-center">ความคืบหน้า</th>
+                  <th class="px-4 py-3.5 font-semibold text-center">แจ้งเตือน</th>
+                  <th class="px-5 py-3.5 font-semibold text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                ${filtered.length === 0 ? `
+                  <tr><td colspan="7" class="text-center py-10 text-sm text-slate-400">ไม่พบหุ้นที่ตรงกับเงื่อนไข</td></tr>
+                ` : filtered.map(s => {
+                  const boughtLots = s.lots.filter(l => l.bought).length;
+                  const totalLots = s.lots.length;
+                  const alerts = getStockAlerts(s).length;
+                  return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                      <td class="px-5 py-4 cursor-pointer" onclick="switchView('detail', '${s.id}')">
+                        <div class="font-bold text-slate-900 dark:text-slate-100 hover:text-indigo-500 transition">${s.symbol}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">${s.name || '-'}</div>
+                      </td>
+                      <td class="px-4 py-4">
+                        ${s.planType === 'swing'
+                          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">เล่นรอบ (10 ไม้)</span>`
+                          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">เก็งกำไร (3 ไม้)</span>`
+                        }
+                      </td>
+                      <td class="px-4 py-4 text-right font-semibold tabular-nums">${fmtPrice(s.currentPrice, s.currency)}</td>
+                      <td class="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">฿${fmtMoney(s.budget)}</td>
+                      <td class="px-4 py-4 text-center">
+                        <span class="text-xs font-medium tabular-nums">${boughtLots}/${totalLots} ไม้</span>
+                        <div class="w-20 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mt-1 overflow-hidden">
+                          <div class="h-full ${s.planType === 'swing' ? 'bg-emerald-500' : 'bg-amber-500'} rounded-full" style="width:${(boughtLots / totalLots) * 100}%"></div>
+                        </div>
+                      </td>
+                      <td class="px-4 py-4 text-center">
+                        ${alerts > 0
+                          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-500 border border-rose-500/30 animate-soft-pulse">${alerts} จุด</span>`
+                          : `<span class="text-xs text-slate-400">-</span>`
+                        }
+                      </td>
+                      <td class="px-5 py-4 text-right">
+                        <div class="inline-flex items-center gap-1">
+                          <button onclick="switchView('detail', '${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition">เปิดแผน</button>
+                          <button onclick="openDeleteModal('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="ลบหุ้น">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function setFilter(f) {
+      overviewFilter = f;
+      renderOverview();
+      lucide.createIcons();
+    }
+
+    // Render Stock Detail View
+    function renderDetail() {
+      const el = document.getElementById('view-detail');
+      const s = stocks.find(x => x.id === activeStockId);
+      if (!s) {
+        switchView('overview');
+        return;
+      }
+
+      const boughtLots = s.lots.filter(l => l.bought);
+      const usedAmount = boughtLots.reduce((acc, l) => acc + (Number(l.amount) || 0), 0);
+      const usedPct = s.budget > 0 ? Math.min(100, (usedAmount / s.budget) * 100) : 0;
+
+      el.innerHTML = `
+        <!-- Breadcrumb & Back -->
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="switchView('overview')" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-500 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            กลับหน้ารวมพอร์ต
+          </button>
+          <button onclick="openDeleteModal('${s.id}')" class="inline-flex items-center gap-1.5 text-xs font-medium text-rose-500 hover:bg-rose-500/10 px-2.5 py-1.5 rounded-lg transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ลบหุ้นนี้
+          </button>
+        </div>
+
+        <!-- Stock Header Card -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 ${s.planType === 'swing' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">
+                ${s.symbol.slice(0, 2)}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-2xl font-bold tracking-tight">${s.symbol}</h2>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${s.planType === 'swing' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}">
+                    ${s.planType === 'swing' ? 'แผนเล่นรอบ (10 ไม้)' : 'แผนเก็งกำไร (3 ไม้)'}
+                  </span>
+                </div>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${s.name || 'ไม่มีชื่อบริษัท'}</p>
+                <div class="flex flex-wrap items-center gap-3 mt-2.5">
+                  <a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.symbol)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-500 hover:underline">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    เปิดกราฟบน Yahoo Finance
+                  </a>
+                  <span class="text-slate-300 dark:text-slate-700">•</span>
+                  <button onclick="updateSingleStockPrice('${s.id}')" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-500 hover:underline">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    ดึงราคาล่าสุดจาก Yahoo
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Editable Price, Budget, Alert Threshold -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:w-auto">
+              <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
+                <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">ราคาตลาดปัจจุบัน (${s.currency})</label>
+                <input type="number" step="any" value="${s.currentPrice}" onchange="updateStockField('${s.id}', 'currentPrice', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none text-indigo-600 dark:text-indigo-400" />
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
+                <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนรวม (บาท)</label>
+                <input type="number" step="any" value="${s.budget}" onchange="updateStockField('${s.id}', 'budget', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none" />
+              </div>
+              <div class="col-span-2 sm:col-span-1 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
+                <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">ระยะแจ้งเตือน (±%)</label>
+                <input type="number" step="0.5" min="0.5" max="20" value="${s.alertThreshold}" onchange="updateStockField('${s.id}', 'alertThreshold', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none text-amber-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-medium text-slate-600 dark:text-slate-300">ความคืบหน้าการเข้าซื้อ: <strong class="tabular-nums">${boughtLots.length}/${s.lots.length}</strong> ไม้</span>
+              <span class="tabular-nums text-slate-500">ใช้เงินไปแล้ว <strong>฿${fmtMoney(usedAmount)}</strong> / ฿${fmtMoney(s.budget)} (${usedPct.toFixed(1)}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 ${s.planType === 'swing' ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-amber-500 to-orange-400'}" style="width:${usedPct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        ${s.planType === 'swing' ? renderSwingPlan(s) : renderSpeculativePlan(s)}
+      `;
+    }
+
+    // Swing Plan (10 Lots + RSI)
+    function renderSwingPlan(s) {
+      const tfs = [
+        { key: 'day', label: 'Timeframe Day', sub: '2 ไม้ • เล่นรอบสั้น', color: 'border-sky-500/30 bg-sky-500/5' },
+        { key: 'week', label: 'Timeframe Week', sub: '3 ไม้ • เล่นรอบกลาง', color: 'border-indigo-500/30 bg-indigo-500/5' },
+        { key: 'month', label: 'Timeframe Month', sub: '5 ไม้ • สะสมรอบใหญ่', color: 'border-emerald-500/30 bg-emerald-500/5' },
+      ];
+
+      return `
+        <!-- RSI Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${tfs.map(tf => {
+            const val = s.rsi?.[tf.key] ?? '';
+            const status = getRSIStatus(val);
+            return `
+              <div class="rounded-2xl border p-4 ${tf.color} bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-2">
+                  <div>
+                    <div class="font-bold text-sm">${tf.label}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${tf.sub}</div>
+                  </div>
+                  <div class="text-right">
+                    <label class="block text-[10px] text-slate-400">RSI ปัจจุบัน</label>
+                    <input type="number" min="0" max="100" step="1" value="${val}" onchange="updateRSI('${s.id}', '${tf.key}', this.value)" class="w-16 text-right font-bold text-xl tabular-nums bg-transparent border-b border-slate-300 dark:border-slate-700 focus:outline-none focus:border-indigo-500" />
+                  </div>
+                </div>
+                <div class="mt-2 flex items-center justify-between">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${status.cls}">${status.label}</span>
+                  <span class="text-[10px] text-slate-400">≤30 Oversold | ≥70 Overbought</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- 10 Lots Table -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-sm">ตารางวางแผนเข้าซื้อ 10 ไม้</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">แก้ไขตัวเลขได้โดยตรง ระบบบันทึกอัตโนมัติและแจ้งเตือนเมื่อราคาใกล้จุดเข้าซื้อ ±${s.alertThreshold}%</p>
+            </div>
+            <button onclick="autoDistributeBudget('${s.id}')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              แบ่งงบอัตโนมัติ (เท่ากัน 10 ไม้)
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th class="px-3 py-3 text-center">ซื้อแล้ว</th>
+                  <th class="px-3 py-3">ไม้ที่ / TF</th>
+                  <th class="px-3 py-3 text-right">เงินลงทุน (฿)</th>
+                  <th class="px-3 py-3 text-right">ราคาเข้าเป้า</th>
+                  <th class="px-3 py-3 text-right">ราคาซื้อจริง</th>
+                  <th class="px-3 py-3 text-center">สถานะ / แจ้งเตือน</th>
+                  <th class="px-3 py-3 text-right">ราคาขายเป้า</th>
+                  <th class="px-3 py-3 text-right">คาดการณ์ P/L</th>
+                  <th class="px-3 py-3">หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                ${s.lots.map((l, idx) => renderLotRow(s, l, idx)).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // Speculative Plan (3 Lots + EMA/S/R + Visual Price Ladder)
+    function renderSpeculativePlan(s) {
+      const t = s.technicals || { ema20: 0, ema100: 0, ema200: 0, support1: 0, support2: 0, resistance1: 0, resistance2: 0 };
+      const price = Number(s.currentPrice) || 0;
+      const thresh = Number(s.alertThreshold) || 2.5;
+
+      const techItems = [
+        { key: 'resistance2', label: 'แนวต้าน 2 (R2)', color: 'bg-rose-500', textCls: 'text-rose-500' },
+        { key: 'resistance1', label: 'แนวต้าน 1 (R1)', color: 'bg-orange-500', textCls: 'text-orange-500' },
+        { key: 'ema20', label: 'EMA 20', color: 'bg-sky-500', textCls: 'text-sky-500' },
+        { key: 'ema100', label: 'EMA 100', color: 'bg-indigo-500', textCls: 'text-indigo-500' },
+        { key: 'ema200', label: 'EMA 200', color: 'bg-purple-500', textCls: 'text-purple-500' },
+        { key: 'support1', label: 'แนวรับ 1 (S1)', color: 'bg-emerald-500', textCls: 'text-emerald-500' },
+        { key: 'support2', label: 'แนวรับ 2 (S2)', color: 'bg-teal-600', textCls: 'text-teal-500' },
+      ];
+
+      // Build Visual Price Ladder sorted descending
+      const ladderPoints = [
+        ...techItems.map(item => ({ label: item.label, value: Number(t[item.key]) || 0, color: item.color, isCurrent: false })).filter(p => p.value > 0),
+        { label: `ราคาปัจจุบัน (${s.symbol})`, value: price, color: 'bg-amber-400', isCurrent: true }
+      ].sort((a, b) => b.value - a.value);
+
+      return `
+        <!-- Technical Levels + Visual Price Ladder -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Technical Inputs -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <h3 class="font-bold text-sm mb-1 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-amber-500"></i>
+              เทียบราคาปัจจุบันกับ EMA และแนวรับ/แนวต้านสำคัญ
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">กรอกค่าเองได้ทั้งหมด ระบบจะแจ้งเตือนอัตโนมัติเมื่อราคาตลาดเข้าใกล้ ±${thresh}%</p>
+
+            <div class="space-y-2.5">
+              ${techItems.map(item => {
+                const val = Number(t[item.key]) || 0;
+                const diff = val > 0 ? pctDiff(price, val) : null;
+                const isNear = diff !== null && Math.abs(diff) <= thresh;
+                return `
+                  <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${isNear ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0 ${item.color}"></span>
+                      <span class="text-xs font-semibold ${item.textCls}">${item.label}</span>
+                      ${isNear ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 animate-soft-pulse">ใกล้แล้ว!</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <input type="number" step="any" value="${val || ''}" placeholder="0.00" onchange="updateTech('${s.id}', '${item.key}', this.value)" class="w-24 text-right px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                      <div class="w-16 text-right text-xs font-bold tabular-nums ${diff === null ? 'text-slate-400' : diff >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                        ${diff === null ? '-' : `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Visual Price Ladder -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+            <h3 class="font-bold text-sm mb-1 flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-500"></i>
+              Visual Price Ladder (บันไดราคา)
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">เรียงลำดับจากราคาสูงสุด → ต่ำสุด เพื่อให้ตัดสินใจได้ทันที</p>
+            <div class="relative flex-1 flex flex-col justify-between gap-2 pl-4 border-l-2 border-slate-200 dark:border-slate-700">
+              ${ladderPoints.map(p => `
+                <div class="relative flex items-center justify-between gap-2 p-2.5 rounded-xl transition ${p.isCurrent ? 'bg-amber-400/20 border-2 border-amber-400 shadow-md' : 'bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800'}">
+                  <span class="absolute -left-[22px] w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${p.color}"></span>
+                  <span class="text-xs font-semibold ${p.isCurrent ? 'text-amber-600 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'}">${p.label}</span>
+                  <span class="text-xs font-bold tabular-nums">${fmtPrice(p.value, s.currency)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Lots Table -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800">
+            <h3 class="font-bold text-sm">ตารางวางแผนเก็งกำไร 3 ไม้</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดจุดเข้าซื้อ เป้าหมายขาย และ Stop Loss สำหรับแต่ละไม้</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th class="px-3 py-3 text-center">ซื้อแล้ว</th>
+                  <th class="px-3 py-3">ไม้ที่</th>
+                  <th class="px-3 py-3 text-right">เงินลงทุน (฿)</th>
+                  <th class="px-3 py-3 text-right">ราคาเข้าเป้า</th>
+                  <th class="px-3 py-3 text-right">ราคาซื้อจริง</th>
+                  <th class="px-3 py-3 text-center">สถานะ / แจ้งเตือน</th>
+                  <th class="px-3 py-3 text-right">ราคาขายเป้า</th>
+                  <th class="px-3 py-3 text-right">Stop Loss</th>
+                  <th class="px-3 py-3 text-right">คาดการณ์ P/L</th>
+                  <th class="px-3 py-3">หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                ${s.lots.map((l, idx) => renderLotRow(s, l, idx, true)).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLotRow(s, l, idx, showStopLoss = false) {
+      const price = Number(s.currentPrice) || 0;
+      const target = Number(l.targetEntry) || 0;
+      const actual = Number(l.actualEntry) || 0;
+      const sell = Number(l.targetSell) || 0;
+      const amount = Number(l.amount) || 0;
+      const thresh = Number(s.alertThreshold) || 2.5;
+
+      const diffPct = target > 0 ? pctDiff(price, target) : null;
+      const isNear = !l.bought && diffPct !== null && Math.abs(diffPct) <= thresh;
+
+      // Estimated P/L based on actual entry if bought, else target entry
+      const entryRef = (l.bought && actual > 0) ? actual : target;
+      let plPct = null, plVal = null;
+      if (entryRef > 0 && sell > 0) {
+        plPct = ((sell - entryRef) / entryRef) * 100;
+        plVal = amount * (plPct / 100);
+      }
+
+      const tfBadge = l.tf === 'day'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/15 text-sky-500">DAY</span>'
+        : l.tf === 'week'
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-500">WEEK</span>'
+          : l.tf === 'month'
+            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-500">MONTH</span>'
+            : '';
+
+      return `
+        <tr class="${isNear ? 'bg-amber-500/5' : ''} ${l.bought ? 'opacity-90 bg-emerald-500/[0.03]' : ''} hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition">
+          <td class="px-3 py-2.5 text-center">
+            <input type="checkbox" ${l.bought ? 'checked' : ''} onchange="updateLot('${s.id}', ${idx}, 'bought', this.checked)" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold">#${l.id}</span>
+              ${tfBadge}
+            </div>
+          </td>
+          <td class="px-3 py-2.5 text-right">
+            <input type="number" step="any" value="${l.amount}" onchange="updateLot('${s.id}', ${idx}, 'amount', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums focus:outline-none" />
+          </td>
+          <td class="px-3 py-2.5 text-right">
+            <input type="number" step="any" value="${l.targetEntry}" onchange="updateLot('${s.id}', ${idx}, 'targetEntry', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums font-medium focus:outline-none" />
+          </td>
+          <td class="px-3 py-2.5 text-right">
+            <input type="number" step="any" value="${l.actualEntry}" placeholder="-" onchange="updateLot('${s.id}', ${idx}, 'actualEntry', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums focus:outline-none" />
+          </td>
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            ${l.bought
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">ซื้อแล้ว</span>`
+              : isNear
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white animate-soft-pulse">ใกล้จุดเข้า! (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%)</span>`
+                : diffPct !== null
+                  ? `<span class="text-[11px] tabular-nums text-slate-400">ห่าง ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%</span>`
+                  : '-'
+            }
+          </td>
+          <td class="px-3 py-2.5 text-right">
+            <input type="number" step="any" value="${l.targetSell}" onchange="updateLot('${s.id}', ${idx}, 'targetSell', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums text-emerald-600 dark:text-emerald-400 font-medium focus:outline-none" />
+          </td>
+          ${showStopLoss ? `
+            <td class="px-3 py-2.5 text-right">
+              <input type="number" step="any" value="${l.stopLoss || ''}" placeholder="-" onchange="updateLot('${s.id}', ${idx}, 'stopLoss', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-rose-500 bg-transparent tabular-nums text-rose-500 font-medium focus:outline-none" />
+            </td>
+          ` : ''}
+          <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
+            ${plPct !== null ? `
+              <div class="font-bold ${plPct >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${plPct >= 0 ? '+' : ''}${plPct.toFixed(1)}%</div>
+              <div class="text-[10px] text-slate-400">${plVal >= 0 ? '+' : ''}฿${fmtMoney(plVal)}</div>
+            ` : '-'}
+          </td>
+          <td class="px-3 py-2.5">
+            <input type="text" value="${l.note || ''}" placeholder="โน้ต..." onchange="updateLot('${s.id}', ${idx}, 'note', this.value)" class="w-28 px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent text-[11px] focus:outline-none" />
+          </td>
+        </tr>
+      `;
+    }
+
+    // Mutators
+    function updateStockField(id, field, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      s[field] = Number(value) || 0;
+      saveData();
+      renderAll();
+    }
+
+    function updateRSI(id, tf, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      if (!s.rsi) s.rsi = { day: '', week: '', month: '' };
+      s.rsi[tf] = value === '' ? '' : Math.max(0, Math.min(100, Number(value)));
+      saveData();
+      renderAll();
+    }
+
+    function updateTech(id, key, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s || !s.technicals) return;
+      s.technicals[key] = value === '' ? 0 : Number(value);
+      saveData();
+      renderAll();
+    }
+
+    function updateLot(id, idx, field, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s || !s.lots[idx]) return;
+      if (field === 'bought') {
+        s.lots[idx].bought = Boolean(value);
+        if (value && !s.lots[idx].actualEntry) {
+          s.lots[idx].actualEntry = s.lots[idx].targetEntry;
+        }
+      } else if (field === 'note') {
+        s.lots[idx].note = value;
+      } else {
+        s.lots[idx][field] = value === '' ? '' : Number(value);
+      }
+      saveData();
+      renderAll();
+    }
+
+    function autoDistributeBudget(id) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      const perLot = Math.floor((Number(s.budget) || 0) / s.lots.length);
+      s.lots.forEach(l => l.amount = perLot);
+      saveData();
+      renderAll();
+      showToast(`แบ่งงบเท่าๆ กัน ไม้ละ ฿${fmtMoney(perLot)} เรียบร้อย`, 'success');
+    }
+
+    // Add Stock Modal
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+      document.getElementById('add-modal').classList.add('flex');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+      document.getElementById('add-modal').classList.remove('flex');
+    }
+
+    function handleAddStock(e) {
+      e.preventDefault();
+      const symbol = document.getElementById('new-symbol').value.trim().toUpperCase();
+      const currency = document.getElementById('new-currency').value;
+      const name = document.getElementById('new-name').value.trim();
+      const planType = document.querySelector('input[name="new-plan-type"]:checked').value;
+      const budget = Number(document.getElementById('new-budget').value) || 100000;
+      const currentPrice = Number(document.getElementById('new-price').value) || 10;
+
+      const id = 'stk-' + Date.now();
+      let newStock;
+      if (planType === 'swing') {
+        const perLot = Math.floor(budget / 10);
+        const tfPlan = ['day', 'day', 'week', 'week', 'week', 'month', 'month', 'month', 'month', 'month'];
+        newStock = {
+          id, symbol, name, currency, planType, budget, currentPrice, alertThreshold: 2.5,
+          lastUpdated: new Date().toISOString(),
+          rsi: { day: 50, week: 50, month: 50 },
+          lots: tfPlan.map((tf, i) => ({
+            id: i + 1, tf, amount: perLot,
+            targetEntry: Number((currentPrice * (1 - (i + 1) * 0.03)).toFixed(2)),
+            actualEntry: '',
+            targetSell: Number((currentPrice * 1.15).toFixed(2)),
+            bought: false, note: ''
+          })),
+          technicals: null
+        };
+      } else {
+        const perLot = Math.floor(budget / 3);
+        newStock = {
+          id, symbol, name, currency, planType, budget, currentPrice, alertThreshold: 2.5,
+          lastUpdated: new Date().toISOString(),
+          rsi: null,
+          lots: [0, 1, 2].map(i => ({
+            id: i + 1, tf: 'spec', amount: perLot,
+            targetEntry: Number((currentPrice * (1 - i * 0.03)).toFixed(2)),
+            actualEntry: '',
+            targetSell: Number((currentPrice * 1.12).toFixed(2)),
+            stopLoss: Number((currentPrice * (0.94 - i * 0.03)).toFixed(2)),
+            bought: false, note: ''
+          })),
+          technicals: {
+            ema20: Number((currentPrice * 0.98).toFixed(2)),
+            ema100: Number((currentPrice * 0.94).toFixed(2)),
+            ema200: Number((currentPrice * 0.89).toFixed(2)),
+            support1: Number((currentPrice * 0.95).toFixed(2)),
+            support2: Number((currentPrice * 0.90).toFixed(2)),
+            resistance1: Number((currentPrice * 1.05).toFixed(2)),
+            resistance2: Number((currentPrice * 1.12).toFixed(2)),
+          }
+        };
+      }
+
+      stocks.unshift(newStock);
+      saveData();
+      closeAddModal();
+      e.target.reset();
+      switchView('detail', id);
+      showToast(`เพิ่มหุ้น ${symbol} เข้าแผนเรียบร้อยแล้ว`, 'success');
+    }
+
+    // Delete Modal
+    let pendingDeleteId = null;
+    function openDeleteModal(id) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      pendingDeleteId = id;
+      document.getElementById('delete-target-symbol').textContent = s.symbol;
+      document.getElementById('delete-modal').classList.remove('hidden');
+      document.getElementById('delete-modal').classList.add('flex');
+      document.getElementById('confirm-delete-btn').onclick = confirmDelete;
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+      document.getElementById('delete-modal').classList.remove('flex');
+    }
+
+    function confirmDelete() {
+      if (!pendingDeleteId) return;
+      const target = stocks.find(s => s.id === pendingDeleteId);
+      stocks = stocks.filter(s => s.id !== pendingDeleteId);
+      saveData();
+      closeDeleteModal();
+      if (activeStockId === pendingDeleteId) {
+        switchView('overview');
+      } else {
+        renderAll();
+      }
+      showToast(`ลบหุ้น ${target?.symbol || ''} เรียบร้อยแล้ว`, 'info');
+    }
+
+    // Export / Import JSON
+    function exportJSON() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(stocks, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `investment-plan-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลดไฟล์ investment-plan-${dateStr}.json สำเร็จ`, 'success');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed) || !parsed.every(item => item.symbol && item.planType && Array.isArray(item.lots))) {
+            throw new Error('Invalid format');
+          }
+          stocks = parsed;
+          saveData();
+          switchView('overview');
+          showToast(`นำเข้าข้อมูลสำเร็จทั้งหมด ${stocks.length} หุ้น`, 'success');
+        } catch (err) {
+          showToast('โครงสร้างไฟล์ JSON ไม่ถูกต้อง กรุณาตรวจสอบไฟล์อีกครั้ง', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Render all
+    function renderAll() {
+      renderSidebarStocks();
+      if (currentView === 'overview') {
+        renderOverview();
+      } else {
+        renderDetail();
+      }
+      lucide.createIcons();
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadData();
+      renderAll();
+    });
+  </script>
 </body>
 </html>
