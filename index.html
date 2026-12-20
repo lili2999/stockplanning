@@ -189,9 +189,43 @@ document.addEventListener("click",e=>{
  else if(a==="imp"){try{const d=JSON.parse(document.getElementById("bk").value);if(!Array.isArray(d.stocks))throw 0;S=d;save();document.getElementById("bkm").textContent="นำเข้าแล้ว"}catch(x){document.getElementById("bkm").textContent="ข้อความไม่ถูกต้อง นำเข้าไม่ได้";return}}
  save();render();
 });
+const PROXIES=[u=>"https://corsproxy.io/?"+encodeURIComponent(u),u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
+async function yget(tk,iv,rg){
+ const u="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(tk)+"?interval="+iv+"&range="+rg;
+ let last;
+ for(const p of PROXIES){try{const r=await fetch(p(u));if(!r.ok)throw new Error(r.status);const j=await r.json();const res=j&&j.chart&&j.chart.result&&j.chart.result[0];if(res)return res}catch(e){last=e}}
+ throw last||new Error("no data");
+}
+function rsi14(c){
+ const a=c.filter(x=>x!=null&&isFinite(x));if(a.length<15)return null;
+ let g=0,l=0;for(let i=1;i<=14;i++){const d=a[i]-a[i-1];if(d>=0)g+=d;else l-=d}
+ g/=14;l/=14;
+ for(let i=15;i<a.length;i++){const d=a[i]-a[i-1];g=(g*13+(d>0?d:0))/14;l=(l*13+(d<0?-d:0))/14}
+ return l===0?100:100-100/(1+g/l);
+}
+async function fetchYahoo(m){
+ let n=0,nr=0;const bad=[];
+ for(let i=0;i<S.stocks.length;i++){
+  const s=S.stocks[i];m.textContent="กำลังดึง "+s.sym+" ("+(i+1)+"/"+S.stocks.length+")...";
+  const iv={D:"1d",W:"1wk",M:"1mo"}[s.tf],rg={D:"6mo",W:"2y",M:"10y"}[s.tf];
+  const sy=s.sym,cands=s.yh?[s.yh]:(sy.includes(".")?[sy]:[sy+".BK",sy]);
+  let ok=false;
+  for(const tk of cands){try{
+   const r=await yget(tk,iv,rg),mt=r.meta||{},q=r.indicators&&r.indicators.quote&&r.indicators.quote[0],cl=(q&&q.close)||[];
+   const p=+mt.regularMarketPrice;
+   if(p>0){s.price=p;s.asof=(mt.regularMarketTime?new Date(mt.regularMarketTime*1000).toLocaleString("th-TH"):"")+" ("+tk+", Yahoo อาจดีเลย์)";n++;ok=true}
+   const rv=rsi14(cl);if(ok&&rv!=null){s.rsi=Math.round(rv*10)/10;nr++}
+   if(ok)break;
+  }catch(e){}}
+  if(!ok)bad.push(s.sym);
+ }
+ save();render();
+ m.textContent="อัปเดต "+n+" จาก "+S.stocks.length+" ตัว (RSI "+nr+" ตัว) จาก Yahoo ผ่านพร็อกซีสาธารณะ"+(bad.length?" ดึงไม่ได้: "+bad.join(", "):"")+" ตรวจกับแอปโบรกเกอร์ก่อนตัดสินใจ";
+}
 async function fetchPrices(){
  const m=document.getElementById("pxm");
  if(!S.stocks.length){m.textContent="เพิ่มหุ้นก่อน";return}
+ if(typeof claude==="undefined"){return fetchYahoo(m)}
  let sm=null;try{sm=await claude.use("sample")}catch(e){}
  if(!sm){m.textContent="หน้านี้ดึงราคาอัตโนมัติไม่ได้ ให้กรอกราคาเอง";return}
  m.textContent="กำลังค้นหาราคา อาจใช้เวลาครู่หนึ่ง...";
@@ -211,7 +245,7 @@ function applyData(txt){const d=JSON.parse(txt);if(!d||!Array.isArray(d.stocks))
 async function exportFile(){
  const m=document.getElementById("bkm"),txt=JSON.stringify(S,null,1);let d=null;
  try{d=await claude.use("downloads")}catch(e){}
- if(!d){m.textContent="บันทึกเป็นไฟล์ไม่ได้ในหน้านี้ ลองเปิดในเบราว์เซอร์บนคอมพิวเตอร์";return}
+ if(!d){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="stock-plan-"+today()+".json";document.body.appendChild(a);a.click();a.remove();m.textContent="ส่งออกแล้ว";return}
  try{await d.save({filename:"stock-plan-"+today()+".json",data:txt});m.textContent="ส่งออกแล้ว"}catch(e){m.textContent=e&&e.code==="declined"?"ยกเลิกการบันทึก":"บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"}
 }
 document.getElementById("impfile").addEventListener("change",async e=>{
