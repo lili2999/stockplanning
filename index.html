@@ -215,7 +215,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนทั้งหมด (บาท) *</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนทั้งหมด (฿ / $) *</label>
             <input id="new-budget" type="number" min="0" step="any" required value="100000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
@@ -471,6 +471,10 @@
       return `${sym}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
+    function curSym(currency = 'THB') {
+      return currency === 'USD' ? '$' : '฿';
+    }
+
     function pctDiff(current, target) {
       if (!target || !current) return null;
       return ((current - target) / target) * 100;
@@ -478,6 +482,7 @@
 
     // Unrealized Gain/Loss Calculation Helpers
     function calcLotUnrealized(lot, currentPrice) {
+      if (lot.sold) return null;
       const actual = Number(lot.actualEntry);
       const amount = Number(lot.amount);
       const price = Number(currentPrice);
@@ -490,6 +495,46 @@
       const plVal = marketValue - cost;
       const plPct = ((price - actual) / actual) * 100;
       return { shares, cost, marketValue, plVal, plPct };
+    }
+
+    // Realized Gain/Loss Calculation Helper (for sold lots)
+    function calcLotRealized(lot) {
+      if (!lot.sold) return null;
+      const actual = Number(lot.actualEntry);
+      const soldPrice = Number(lot.actualSell);
+      const amount = Number(lot.amount);
+      if (!(actual > 0) || !(soldPrice > 0) || !(amount > 0)) {
+        return null;
+      }
+      const shares = amount / actual;
+      const cost = shares * actual;
+      const proceeds = shares * soldPrice;
+      const plVal = proceeds - cost;
+      const plPct = ((soldPrice - actual) / actual) * 100;
+      return { shares, cost, proceeds, plVal, plPct };
+    }
+
+    function calcStockRealized(stock) {
+      let totalCost = 0;
+      let totalProceeds = 0;
+      let soldLotCount = 0;
+
+      stock.lots.forEach((lot) => {
+        const res = calcLotRealized(lot);
+        if (res) {
+          totalCost += res.cost;
+          totalProceeds += res.proceeds;
+          soldLotCount++;
+        }
+      });
+
+      if (soldLotCount === 0 || totalCost <= 0) {
+        return { hasSold: false, totalCost: 0, totalProceeds: 0, plVal: 0, plPct: 0, soldLotCount: 0 };
+      }
+
+      const plVal = totalProceeds - totalCost;
+      const plPct = (plVal / totalCost) * 100;
+      return { hasSold: true, totalCost, totalProceeds, plVal, plPct, soldLotCount };
     }
 
     function calcStockUnrealized(stock) {
@@ -538,26 +583,57 @@
     }
 
     function calcPortfolioUnrealized() {
-      let totalCost = 0;
-      let totalMarketValue = 0;
-      let activeStockCount = 0;
+      const byCur = {
+        THB: { cost: 0, marketValue: 0, count: 0, plVal: 0, plPct: 0 },
+        USD: { cost: 0, marketValue: 0, count: 0, plVal: 0, plPct: 0 }
+      };
 
       stocks.forEach((s) => {
+        const cur = s.currency === 'USD' ? 'USD' : 'THB';
         const res = calcStockUnrealized(s);
         if (res.hasPosition) {
-          totalCost += res.totalCost;
-          totalMarketValue += res.totalMarketValue;
-          activeStockCount++;
+          byCur[cur].cost += res.totalCost;
+          byCur[cur].marketValue += res.totalMarketValue;
+          byCur[cur].count++;
         }
       });
 
-      if (activeStockCount === 0 || totalCost <= 0) {
-        return { hasPosition: false, totalCost: 0, totalMarketValue: 0, plVal: 0, plPct: 0, activeStockCount: 0 };
-      }
+      ['THB', 'USD'].forEach((cur) => {
+        if (byCur[cur].cost > 0) {
+          byCur[cur].plVal = byCur[cur].marketValue - byCur[cur].cost;
+          byCur[cur].plPct = (byCur[cur].plVal / byCur[cur].cost) * 100;
+        }
+      });
 
-      const plVal = totalMarketValue - totalCost;
-      const plPct = (plVal / totalCost) * 100;
-      return { hasPosition: true, totalCost, totalMarketValue, plVal, plPct, activeStockCount };
+      const hasPosition = byCur.THB.count > 0 || byCur.USD.count > 0;
+      return { hasPosition, byCur };
+    }
+
+    function calcPortfolioRealized() {
+      const byCur = {
+        THB: { cost: 0, proceeds: 0, count: 0, plVal: 0, plPct: 0 },
+        USD: { cost: 0, proceeds: 0, count: 0, plVal: 0, plPct: 0 }
+      };
+
+      stocks.forEach((s) => {
+        const cur = s.currency === 'USD' ? 'USD' : 'THB';
+        const res = calcStockRealized(s);
+        if (res.hasSold) {
+          byCur[cur].cost += res.totalCost;
+          byCur[cur].proceeds += res.totalProceeds;
+          byCur[cur].count += res.soldLotCount;
+        }
+      });
+
+      ['THB', 'USD'].forEach((cur) => {
+        if (byCur[cur].cost > 0) {
+          byCur[cur].plVal = byCur[cur].proceeds - byCur[cur].cost;
+          byCur[cur].plPct = (byCur[cur].plVal / byCur[cur].cost) * 100;
+        }
+      });
+
+      const hasSold = byCur.THB.count > 0 || byCur.USD.count > 0;
+      return { hasSold, byCur };
     }
 
     function getRSIStatus(val) {
@@ -574,6 +650,23 @@
       return { label: 'Neutral • กลาง', cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30' };
     }
 
+    // Dynamic Technical Levels helper (migrates old object format seamlessly)
+    function ensureTechList(stock) {
+      if (Array.isArray(stock.techList)) return stock.techList;
+      const t = stock.technicals || {};
+      const defaults = [
+        { id: 't-r2', label: 'แนวต้าน 2 (R2)', value: Number(t.resistance2) || 0, color: 'bg-rose-500', textCls: 'text-rose-500' },
+        { id: 't-r1', label: 'แนวต้าน 1 (R1)', value: Number(t.resistance1) || 0, color: 'bg-orange-500', textCls: 'text-orange-500' },
+        { id: 't-e20', label: 'EMA 20', value: Number(t.ema20) || 0, color: 'bg-sky-500', textCls: 'text-sky-500' },
+        { id: 't-e100', label: 'EMA 100', value: Number(t.ema100) || 0, color: 'bg-indigo-500', textCls: 'text-indigo-500' },
+        { id: 't-e200', label: 'EMA 200', value: Number(t.ema200) || 0, color: 'bg-purple-500', textCls: 'text-purple-500' },
+        { id: 't-s1', label: 'แนวรับ 1 (S1)', value: Number(t.support1) || 0, color: 'bg-emerald-500', textCls: 'text-emerald-500' },
+        { id: 't-s2', label: 'แนวรับ 2 (S2)', value: Number(t.support2) || 0, color: 'bg-teal-600', textCls: 'text-teal-500' },
+      ];
+      stock.techList = defaults;
+      return stock.techList;
+    }
+
     // Compute Alerts for a stock
     function getStockAlerts(stock) {
       const alerts = [];
@@ -581,59 +674,95 @@
       const thresh = Number(stock.alertThreshold) || 2.5;
       if (price <= 0) return alerts;
 
-      // Lot entry alerts (only unbought lots)
+      // Lot entry & exit alerts
       stock.lots.forEach((lot) => {
-        if (lot.bought) return;
-        const target = Number(lot.targetEntry);
-        if (target > 0) {
-          const diff = Math.abs(pctDiff(price, target));
+        if (lot.sold) return; // Skip alerts for already sold lots
+        const tfLabel = lot.tf === 'spec' ? 'เก็งกำไร' : lot.tf.toUpperCase();
+        if (!lot.bought) {
+          // Entry alert for unbought lots
+          const target = Number(lot.targetEntry);
+          if (target > 0) {
+            const diff = Math.abs(pctDiff(price, target));
+            if (diff <= thresh) {
+              alerts.push({
+                stockId: stock.id,
+                symbol: stock.symbol,
+                type: 'entry',
+                label: `ไม้ที่ ${lot.id} (${tfLabel}) ใกล้จุดเข้าซื้อ`,
+                targetPrice: target,
+                currentPrice: price,
+                currency: stock.currency,
+                diffPct: pctDiff(price, target),
+                severity: diff <= thresh / 2 ? 'high' : 'medium'
+              });
+            }
+          }
+        } else {
+          // Exit alert: Target Sell (Take Profit)
+          const sellTarget = Number(lot.targetSell);
+          if (sellTarget > 0) {
+            const diffSell = pctDiff(price, sellTarget);
+            if (price >= sellTarget || Math.abs(diffSell) <= thresh) {
+              alerts.push({
+                stockId: stock.id,
+                symbol: stock.symbol,
+                type: 'sell',
+                label: price >= sellTarget
+                  ? `ไม้ที่ ${lot.id} (${tfLabel}) ถึงเป้าขายทำกำไรแล้ว!`
+                  : `ไม้ที่ ${lot.id} (${tfLabel}) ใกล้จุดขายทำกำไร`,
+                targetPrice: sellTarget,
+                currentPrice: price,
+                currency: stock.currency,
+                diffPct: diffSell,
+                severity: price >= sellTarget ? 'high' : 'medium'
+              });
+            }
+          }
+
+          // Exit alert: Stop Loss (for speculative plan or lots with stopLoss)
+          const slTarget = Number(lot.stopLoss);
+          if (slTarget > 0) {
+            const diffSL = pctDiff(price, slTarget);
+            if (price <= slTarget || Math.abs(diffSL) <= thresh) {
+              alerts.push({
+                stockId: stock.id,
+                symbol: stock.symbol,
+                type: 'sl',
+                label: price <= slTarget
+                  ? `ไม้ที่ ${lot.id} (${tfLabel}) หลุด Stop Loss!`
+                  : `ไม้ที่ ${lot.id} (${tfLabel}) ใกล้ Stop Loss`,
+                targetPrice: slTarget,
+                currentPrice: price,
+                currency: stock.currency,
+                diffPct: diffSL,
+                severity: 'high'
+              });
+            }
+          }
+        }
+      });
+
+      // Technical alerts (both swing and speculative plans)
+      const techList = ensureTechList(stock);
+      techList.forEach((item) => {
+        const val = Number(item.value);
+        if (val > 0) {
+          const diff = Math.abs(pctDiff(price, val));
           if (diff <= thresh) {
             alerts.push({
               stockId: stock.id,
               symbol: stock.symbol,
-              type: 'entry',
-              label: `ไม้ที่ ${lot.id} (${lot.tf === 'spec' ? 'เก็งกำไร' : lot.tf.toUpperCase()}) ใกล้จุดเข้าซื้อ`,
-              targetPrice: target,
+              type: 'tech',
+              label: `ใกล้เส้น ${item.label}`,
+              targetPrice: val,
               currentPrice: price,
               currency: stock.currency,
-              diffPct: pctDiff(price, target),
+              diffPct: pctDiff(price, val),
               severity: diff <= thresh / 2 ? 'high' : 'medium'
             });
           }
         }
       });
-
-      // Technical alerts for speculative plan
-      if (stock.planType === 'speculative' && stock.technicals) {
-        const techMap = [
-          { key: 'ema20', name: 'EMA 20' },
-          { key: 'ema100', name: 'EMA 100' },
-          { key: 'ema200', name: 'EMA 200' },
-          { key: 'support1', name: 'แนวรับ 1 (S1)' },
-          { key: 'support2', name: 'แนวรับ 2 (S2)' },
-          { key: 'resistance1', name: 'แนวต้าน 1 (R1)' },
-          { key: 'resistance2', name: 'แนวต้าน 2 (R2)' },
-        ];
-        techMap.forEach(({ key, name }) => {
-          const val = Number(stock.technicals[key]);
-          if (val > 0) {
-            const diff = Math.abs(pctDiff(price, val));
-            if (diff <= thresh) {
-              alerts.push({
-                stockId: stock.id,
-                symbol: stock.symbol,
-                type: 'tech',
-                label: `ใกล้เส้น ${name}`,
-                targetPrice: val,
-                currentPrice: price,
-                currency: stock.currency,
-                diffPct: pctDiff(price, val),
-                severity: diff <= thresh / 2 ? 'high' : 'medium'
-              });
-            }
-          }
-        });
-      }
       return alerts;
     }
 
@@ -745,19 +874,23 @@
     // Render Overview Dashboard
     function renderOverview() {
       const el = document.getElementById('view-overview');
-      const totalBudget = stocks.reduce((acc, s) => acc + (Number(s.budget) || 0), 0);
       const swingCount = stocks.filter(s => s.planType === 'swing').length;
       const specCount = stocks.filter(s => s.planType === 'speculative').length;
       const allAlerts = stocks.flatMap(s => getStockAlerts(s));
 
-      let usedBudget = 0;
+      const budgetByCur = { THB: { total: 0, used: 0 }, USD: { total: 0, used: 0 } };
       stocks.forEach(s => {
+        const cur = s.currency === 'USD' ? 'USD' : 'THB';
+        budgetByCur[cur].total += (Number(s.budget) || 0);
         s.lots.forEach(l => {
-          if (l.bought) usedBudget += (Number(l.amount) || 0);
+          if (l.bought && !l.sold) budgetByCur[cur].used += (Number(l.amount) || 0);
         });
       });
-      const usedPct = totalBudget > 0 ? Math.min(100, (usedBudget / totalBudget) * 100) : 0;
+      const usedPctTHB = budgetByCur.THB.total > 0 ? Math.min(100, (budgetByCur.THB.used / budgetByCur.THB.total) * 100) : 0;
+      const usedPctUSD = budgetByCur.USD.total > 0 ? Math.min(100, (budgetByCur.USD.used / budgetByCur.USD.total) * 100) : 0;
+
       const portUnrealized = calcPortfolioUnrealized();
+      const portRealized = calcPortfolioRealized();
 
       // Filter stocks
       const filtered = stocks.filter(s => {
@@ -790,33 +923,61 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">เงินลงทุนตามแผนรวม</span>
-              <span class="p-2 rounded-xl bg-indigo-500/10 text-indigo-500"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Realized P/L รวม</span>
+              <span class="p-2 rounded-xl ${!portRealized.hasSold ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : 'bg-indigo-500/10 text-indigo-500'}">
+                <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+              </span>
             </div>
-            <div class="text-2xl font-bold tabular-nums">฿${fmtMoney(totalBudget)}</div>
-            <div class="text-xs text-slate-400 mt-1">จากทั้งหมด ${stocks.length} หุ้นในแผน</div>
+            ${!portRealized.hasSold ? `
+              <div class="text-2xl font-bold tabular-nums text-slate-400">-</div>
+              <div class="text-xs text-slate-400 mt-1">ยังไม่มีไม้ที่ปิดขาย</div>
+            ` : `
+              <div class="space-y-1.5">
+                ${['THB', 'USD'].filter(c => portRealized.byCur[c].count > 0).map(c => {
+                  const r = portRealized.byCur[c];
+                  return `
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold tabular-nums ${r.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                        ${r.plVal >= 0 ? '+' : ''}${curSym(c)}${fmtMoney(r.plVal, 0)}
+                      </span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${r.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                        ${r.plPct >= 0 ? '+' : ''}${r.plPct.toFixed(1)}%
+                      </span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-2">แยกสกุลเงิน THB / USD</div>
+            `}
           </div>
 
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Unrealized P/L รวม</span>
-              <span class="p-2 rounded-xl ${!portUnrealized.hasPosition ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : portUnrealized.plVal >= 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500'}">
-                <i data-lucide="${!portUnrealized.hasPosition ? 'minus' : portUnrealized.plVal >= 0 ? 'trending-up' : 'trending-down'}" class="w-4 h-4"></i>
+              <span class="p-2 rounded-xl ${!portUnrealized.hasPosition ? 'bg-slate-100 dark:bg-slate-800 text-slate-400' : 'bg-emerald-500/10 text-emerald-500'}">
+                <i data-lucide="${!portUnrealized.hasPosition ? 'minus' : 'trending-up'}" class="w-4 h-4"></i>
               </span>
             </div>
             ${!portUnrealized.hasPosition ? `
               <div class="text-2xl font-bold tabular-nums text-slate-400">-</div>
               <div class="text-xs text-slate-400 mt-1">ยังไม่มีไม้ที่กรอกราคาซื้อจริง</div>
             ` : `
-              <div class="text-2xl font-bold tabular-nums ${portUnrealized.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
-                ${portUnrealized.plVal >= 0 ? '+' : ''}฿${fmtMoney(portUnrealized.plVal, 0)}
+              <div class="space-y-1.5">
+                ${['THB', 'USD'].filter(c => portUnrealized.byCur[c].count > 0).map(c => {
+                  const u = portUnrealized.byCur[c];
+                  return `
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold tabular-nums ${u.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                        ${u.plVal >= 0 ? '+' : ''}${curSym(c)}${fmtMoney(u.plVal, 0)}
+                      </span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${u.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                        ${u.plPct >= 0 ? '+' : ''}${u.plPct.toFixed(1)}%
+                      </span>
+                    </div>
+                  `;
+                }).join('')}
               </div>
-              <div class="flex items-center gap-1.5 mt-1">
-                <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold tabular-nums ${portUnrealized.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
-                  ${portUnrealized.plPct >= 0 ? '+' : ''}${portUnrealized.plPct.toFixed(2)}%
-                </span>
-                <span class="text-[11px] text-slate-400">จาก ${portUnrealized.activeStockCount} หุ้น</span>
-              </div>
+              <div class="text-[11px] text-slate-400 mt-2">แยกสกุลเงิน THB / USD</div>
             `}
           </div>
 
@@ -849,9 +1010,25 @@
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">เงินลงทุนที่ใช้ไปจริง</span>
               <span class="p-2 rounded-xl bg-sky-500/10 text-sky-500"><i data-lucide="activity" class="w-4 h-4"></i></span>
             </div>
-            <div class="text-2xl font-bold tabular-nums">฿${fmtMoney(usedBudget)} <span class="text-sm font-medium text-slate-400">(${usedPct.toFixed(1)}%)</span></div>
-            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2.5">
-              <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all" style="width:${usedPct}%"></div>
+            <div class="space-y-2">
+              <div>
+                <div class="flex items-center justify-between text-xs font-bold tabular-nums">
+                  <span>฿${fmtMoney(budgetByCur.THB.used)}</span>
+                  <span class="text-[10px] text-slate-400">${usedPctTHB.toFixed(1)}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+                  <div class="h-full bg-indigo-500 rounded-full transition-all" style="width:${usedPctTHB}%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-xs font-bold tabular-nums">
+                  <span>$${fmtMoney(budgetByCur.USD.used)}</span>
+                  <span class="text-[10px] text-slate-400">${usedPctUSD.toFixed(1)}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
+                  <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${usedPctUSD}%"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -900,7 +1077,7 @@
             </div>
             <div class="relative w-full sm:w-64">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input type="text" value="${overviewSearch}" oninput="overviewSearch = this.value; renderOverview();" placeholder="ค้นหาชื่อหุ้น..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="overview-search-input" type="text" value="${overviewSearch}" oninput="handleOverviewSearch(this.value)" placeholder="ค้นหาชื่อหุ้น..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
@@ -911,7 +1088,7 @@
                   <th class="px-5 py-3.5 font-semibold">หุ้น</th>
                   <th class="px-4 py-3.5 font-semibold">ประเภทแผน</th>
                   <th class="px-4 py-3.5 font-semibold text-right">ราคาตลาดปัจจุบัน</th>
-                  <th class="px-4 py-3.5 font-semibold text-right">งบลงทุน (บาท)</th>
+                  <th class="px-4 py-3.5 font-semibold text-right">งบลงทุน</th>
                   <th class="px-4 py-3.5 font-semibold text-right">Unrealized P/L</th>
                   <th class="px-4 py-3.5 font-semibold text-center">ความคืบหน้า</th>
                   <th class="px-4 py-3.5 font-semibold text-center">แจ้งเตือน</th>
@@ -922,7 +1099,8 @@
                 ${filtered.length === 0 ? `
                   <tr><td colspan="8" class="text-center py-10 text-sm text-slate-400">ไม่พบหุ้นที่ตรงกับเงื่อนไข</td></tr>
                 ` : filtered.map(s => {
-                  const boughtLots = s.lots.filter(l => l.bought).length;
+                  const holdingLots = s.lots.filter(l => l.bought && !l.sold).length;
+                  const soldLots = s.lots.filter(l => l.sold).length;
                   const totalLots = s.lots.length;
                   const alerts = getStockAlerts(s).length;
                   const unreal = calcStockUnrealized(s);
@@ -939,19 +1117,23 @@
                         }
                       </td>
                       <td class="px-4 py-4 text-right font-semibold tabular-nums">${fmtPrice(s.currentPrice, s.currency)}</td>
-                      <td class="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">฿${fmtMoney(s.budget)}</td>
+                      <td class="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">${curSym(s.currency)}${fmtMoney(s.budget)}</td>
                       <td class="px-4 py-4 text-right tabular-nums whitespace-nowrap">
                         ${!unreal.hasPosition
                           ? `<span class="text-xs text-slate-400">ยังไม่เข้าซื้อ</span>`
                           : `
                             <div class="text-xs font-bold ${unreal.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
-                              ${unreal.plVal >= 0 ? '+' : ''}฿${fmtMoney(unreal.plVal, 0)}
+                              ${unreal.plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(unreal.plVal, 0)}
                             </div>
                             <span class="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-bold ${unreal.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
                               ${unreal.plPct >= 0 ? '+' : ''}${unreal.plPct.toFixed(2)}%
                             </span>
                           `
                         }
+                      </td>
+                      <td class="px-4 py-4 text-center whitespace-nowrap">
+                        <div class="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">${holdingLots}/${totalLots} ถืออยู่</div>
+                        ${soldLots > 0 ? `<div class="text-[10px] text-indigo-500 font-medium">ขายแล้ว ${soldLots} ไม้</div>` : `<div class="text-[10px] text-slate-400">ยังไม่ขาย</div>`}
                       </td>
                       <td class="px-4 py-4 text-center">
                         ${alerts > 0
@@ -983,6 +1165,17 @@
       lucide.createIcons();
     }
 
+    function handleOverviewSearch(val) {
+      overviewSearch = val;
+      renderOverview();
+      lucide.createIcons();
+      const input = document.getElementById('overview-search-input');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(val.length, val.length);
+      }
+    }
+
     // Render Stock Detail View
     function renderDetail() {
       const el = document.getElementById('view-detail');
@@ -991,11 +1184,12 @@
         switchView('overview');
         return;
       }
-
-      const boughtLots = s.lots.filter(l => l.bought);
+      const boughtLots = s.lots.filter(l => l.bought && !l.sold);
+      const soldLots = s.lots.filter(l => l.sold);
       const usedAmount = boughtLots.reduce((acc, l) => acc + (Number(l.amount) || 0), 0);
       const usedPct = s.budget > 0 ? Math.min(100, (usedAmount / s.budget) * 100) : 0;
       const unreal = calcStockUnrealized(s);
+      const realized = calcStockRealized(s);
 
       el.innerHTML = `
         <!-- Breadcrumb & Back -->
@@ -1045,12 +1239,12 @@
                 <input type="number" step="any" value="${s.currentPrice}" onchange="updateStockField('${s.id}', 'currentPrice', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none text-indigo-600 dark:text-indigo-400" />
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
-                <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนรวม (บาท)</label>
+                <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">งบลงทุนรวม (${s.currency})</label>
                 <input type="number" step="any" value="${s.budget}" onchange="updateStockField('${s.id}', 'budget', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none" />
               </div>
-              <div class="col-span-2 sm:col-span-1 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3">
+              <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 col-span-2 sm:col-span-1">
                 <label class="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">ระยะแจ้งเตือน (±%)</label>
-                <input type="number" step="0.5" min="0.5" max="20" value="${s.alertThreshold}" onchange="updateStockField('${s.id}', 'alertThreshold', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none text-amber-500" />
+                <input type="number" step="0.1" min="0.1" max="20" value="${s.alertThreshold}" onchange="updateStockField('${s.id}', 'alertThreshold', this.value)" class="w-full bg-transparent text-lg font-bold tabular-nums focus:outline-none text-amber-500" />
               </div>
             </div>
           </div>
@@ -1058,50 +1252,47 @@
           <!-- Progress Bar -->
           <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
             <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-medium text-slate-600 dark:text-slate-300">ความคืบหน้าการเข้าซื้อ: <strong class="tabular-nums">${boughtLots.length}/${s.lots.length}</strong> ไม้</span>
-              <span class="tabular-nums text-slate-500">ใช้เงินไปแล้ว <strong>฿${fmtMoney(usedAmount)}</strong> / ฿${fmtMoney(s.budget)} (${usedPct.toFixed(1)}%)</span>
+              <span class="text-slate-500 dark:text-slate-400">กำลังถืออยู่ ${boughtLots.length}/${s.lots.length} ไม้${soldLots.length > 0 ? ` • ปิดขายแล้ว ${soldLots.length} ไม้` : ''}</span>
+              <span class="font-semibold tabular-nums">${curSym(s.currency)}${fmtMoney(usedAmount)} / ${curSym(s.currency)}${fmtMoney(s.budget)} (${usedPct.toFixed(1)}%)</span>
             </div>
             <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-300 ${s.planType === 'swing' ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-amber-500 to-orange-400'}" style="width:${usedPct}%"></div>
+              <div class="h-full rounded-full transition-all duration-300 ${s.planType === 'swing' ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-amber-500 to-orange-400'}" style="width: ${usedPct}%"></div>
             </div>
           </div>
         </div>
 
-        <!-- Unrealized Gain/Loss Summary Cards (Stock Detail) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- P/L Summary Cards (Unrealized + Realized) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">ต้นทุนรวมที่เข้าซื้อจริง</div>
-            <div class="text-xl font-bold tabular-nums">${unreal.hasPosition ? `฿${fmtMoney(unreal.totalCost, 2)}` : '-'}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${unreal.hasPosition ? `รวม ${unreal.activeLotCount} ไม้ที่กรอกราคาจริง` : 'กรอกราคาซื้อจริงในตารางเพื่อคำนวณ'}</div>
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ต้นทุนรวมที่ถืออยู่จริง</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${unreal.hasPosition ? `${curSym(s.currency)}${fmtMoney(unreal.totalCost, 0)}` : '-'}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${unreal.hasPosition ? `${unreal.activeLotCount} ไม้ที่ยังถืออยู่` : 'ยังไม่มีไม้ที่ถืออยู่'}</div>
           </div>
-
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">มูลค่าตลาดปัจจุบัน</div>
-            <div class="text-xl font-bold tabular-nums">${unreal.hasPosition ? `฿${fmtMoney(unreal.totalMarketValue, 2)}` : '-'}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">${unreal.hasPosition ? `จำนวนรวม ${unreal.totalShares.toLocaleString('en-US', { maximumFractionDigits: 4 })} หุ้น` : 'อ้างอิงตามราคาตลาดปัจจุบัน'}</div>
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">มูลค่าตลาดปัจจุบัน</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${unreal.hasPosition ? `${curSym(s.currency)}${fmtMoney(unreal.totalMarketValue, 0)}` : '-'}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">คำนวณจากราคา ${fmtPrice(s.currentPrice, s.currency)}</div>
           </div>
-
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">ราคาเฉลี่ยที่เข้าซื้อจริง (Avg. Cost)</div>
-            <div class="text-xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">${unreal.hasPosition ? fmtPrice(unreal.avgCost, s.currency) : '-'}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums">ราคาปัจจุบัน ${fmtPrice(s.currentPrice, s.currency)}</div>
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ราคาเฉลี่ยที่เข้าซื้อ (Avg. Cost)</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${unreal.hasPosition ? fmtPrice(unreal.avgCost, s.currency) : '-'}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">ต้นทุนเฉลี่ยถ่วงน้ำหนัก</div>
           </div>
-
-          <div class="bg-white dark:bg-slate-900 border ${!unreal.hasPosition ? 'border-slate-200 dark:border-slate-800' : unreal.plVal >= 0 ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5'} rounded-2xl p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Unrealized Gain / Loss รวม</div>
-            ${!unreal.hasPosition ? `
-              <div class="text-xl font-bold tabular-nums text-slate-400">-</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">ยังไม่เข้าซื้อ</div>
-            ` : `
-              <div class="text-xl font-bold tabular-nums ${unreal.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
-                ${unreal.plVal >= 0 ? '+' : ''}฿${fmtMoney(unreal.plVal, 2)}
-              </div>
-              <div class="mt-1">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${unreal.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
-                  ${unreal.plPct >= 0 ? '+' : ''}${unreal.plPct.toFixed(2)}%
-                </span>
-              </div>
-            `}
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Unrealized Gain/Loss</div>
+            ${!unreal.hasPosition
+              ? `<div class="text-lg font-bold tabular-nums text-slate-400 mt-1">-</div><div class="text-[11px] text-slate-400 mt-0.5">ยังไม่มีไม้ที่ถืออยู่</div>`
+              : `<div class="text-lg font-bold tabular-nums mt-1 ${unreal.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${unreal.plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(unreal.plVal, 0)}</div>
+                 <span class="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-bold tabular-nums ${unreal.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">${unreal.plPct >= 0 ? '+' : ''}${unreal.plPct.toFixed(2)}%</span>`
+            }
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-900/60 rounded-2xl p-4 shadow-sm">
+            <div class="text-[11px] font-medium text-indigo-500 dark:text-indigo-400">Realized P/L (ขายแล้ว)</div>
+            ${!realized.hasSold
+              ? `<div class="text-lg font-bold tabular-nums text-slate-400 mt-1">-</div><div class="text-[11px] text-slate-400 mt-0.5">ยังไม่มีไม้ที่ปิดขาย</div>`
+              : `<div class="text-lg font-bold tabular-nums mt-1 ${realized.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${realized.plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(realized.plVal, 0)}</div>
+                 <span class="inline-block px-1.5 py-0.5 mt-0.5 rounded text-[10px] font-bold tabular-nums ${realized.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">${realized.plPct >= 0 ? '+' : ''}${realized.plPct.toFixed(2)}%</span>`
+            }
           </div>
         </div>
 
@@ -1109,7 +1300,88 @@
       `;
     }
 
-    // Swing Plan (Dynamic Lots + RSI)
+    // Reusable Technical Levels + Visual Price Ladder Section (for both plans)
+    function renderTechnicalSection(s) {
+      const techList = ensureTechList(s);
+      const price = Number(s.currentPrice) || 0;
+      const thresh = Number(s.alertThreshold) || 2.5;
+
+      const ladderPoints = [
+        ...techList.map(item => ({ label: item.label, value: Number(item.value) || 0, color: item.color || 'bg-sky-500', isCurrent: false })).filter(p => p.value > 0),
+        { label: `ราคาปัจจุบัน (${s.symbol})`, value: price, color: 'bg-amber-400', isCurrent: true }
+      ].sort((a, b) => b.value - a.value);
+
+      return `
+        <!-- Technical Levels + Visual Price Ladder -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Technical Inputs -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-amber-500"></i>
+                เทียบราคาปัจจุบันกับ EMA และแนวรับ/แนวต้านสำคัญ
+              </h3>
+              <button onclick="addTechItem('${s.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มเส้น/แนว
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">เพิ่ม/ลด/แก้ชื่อเส้นได้ตามใจ ระบบจะแจ้งเตือนอัตโนมัติเมื่อราคาตลาดเข้าใกล้ ±${thresh}%</p>
+
+            <div class="space-y-2.5">
+              ${techList.length === 0 ? `
+                <div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                  ยังไม่มีเส้นเทคนิค กดปุ่ม "+ เพิ่มเส้น/แนว" เพื่อเพิ่มได้เลยครับ
+                </div>
+              ` : techList.map((item, idx) => {
+                const val = Number(item.value) || 0;
+                const diff = val > 0 ? pctDiff(price, val) : null;
+                const isNear = diff !== null && Math.abs(diff) <= thresh;
+                return `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isNear ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'}">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0 ${item.color || 'bg-sky-500'}"></span>
+                      <input type="text" value="${item.label}" onchange="updateTechItem('${s.id}', ${idx}, 'label', this.value)" class="w-full max-w-[140px] bg-transparent text-xs font-semibold ${item.textCls || 'text-sky-500'} border-b border-transparent focus:border-amber-500 focus:outline-none truncate" />
+                      ${isNear ? `<span class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 animate-soft-pulse">ใกล้แล้ว!</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <input type="number" step="any" value="${val || ''}" placeholder="0.00" onchange="updateTechItem('${s.id}', ${idx}, 'value', this.value)" class="w-20 sm:w-24 text-right px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                      <div class="w-14 text-right text-xs font-bold tabular-nums ${diff === null ? 'text-slate-400' : diff >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                        ${diff === null ? '-' : `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`}
+                      </div>
+                      <button onclick="removeTechItem('${s.id}', ${idx})" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="ลบเส้นนี้">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Visual Price Ladder -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+            <h3 class="font-bold text-sm mb-1 flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-500"></i>
+              Visual Price Ladder (บันไดราคา)
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">เรียงลำดับราคาจากสูงไปต่ำ เพื่อให้เห็นตำแหน่งราคาปัจจุบันเทียบกับแนวสำคัญ</p>
+            <div class="flex-1 flex flex-col justify-center space-y-2">
+              ${ladderPoints.map(p => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${p.isCurrent ? 'border-amber-400 bg-amber-400/15 shadow-sm' : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'}">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${p.color}"></span>
+                    <span class="text-xs truncate ${p.isCurrent ? 'font-bold text-amber-600 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'}">${p.label}</span>
+                  </div>
+                  <span class="text-xs font-bold tabular-nums shrink-0 ${p.isCurrent ? 'text-amber-600 dark:text-amber-300' : ''}">${fmtPrice(p.value, s.currency)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Swing Plan (Dynamic Lots + RSI + EMA/S/R)
     function renderSwingPlan(s) {
       const tfs = [
         { key: 'day', label: 'Timeframe Day', sub: 'เล่นรอบสั้น', color: 'border-sky-500/30 bg-sky-500/5', btnCls: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25' },
@@ -1167,109 +1439,37 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th class="px-3 py-3 text-center">ซื้อแล้ว</th>
+                  <th class="px-3 py-3 text-center">สถานะไม้</th>
                   <th class="px-3 py-3">ไม้ที่ / TF</th>
-                  <th class="px-3 py-3 text-right">เงินลงทุน (฿)</th>
+                  <th class="px-3 py-3 text-right">เงินลงทุน (${curSym(s.currency)})</th>
                   <th class="px-3 py-3 text-right">ราคาเข้าเป้า</th>
                   <th class="px-3 py-3 text-right">ราคาซื้อจริง</th>
-                  <th class="px-3 py-3 text-center">สถานะ / แจ้งเตือน</th>
-                  <th class="px-3 py-3 text-right">Unrealized P/L</th>
+                  <th class="px-3 py-3 text-right">ราคาขายจริง</th>
+                  <th class="px-3 py-3 text-center">แจ้งเตือน</th>
+                  <th class="px-3 py-3 text-right">Unrealized / Realized</th>
                   <th class="px-3 py-3 text-right">ราคาขายเป้า</th>
                   <th class="px-3 py-3 text-right">คาดการณ์ P/L</th>
-                  <th class="px-3 py-3">หมายเหตุ</th>
                   <th class="px-3 py-3 text-center">ลบ</th>
+                  <th class="px-3 py-3">หมายเหตุ</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
                 ${s.lots.length === 0
-                  ? `<tr><td colspan="11" class="text-center py-8 text-xs text-slate-400">ยังไม่มีไม้ในแผน กดปุ่ม "+ Day", "+ Week" หรือ "+ Month" เพื่อเพิ่มไม้ได้เลยครับ</td></tr>`
+                  ? `<tr><td colspan="12" class="text-center py-8 text-xs text-slate-400">ยังไม่มีไม้ในแผน กดปุ่ม "+ Day", "+ Week" หรือ "+ Month" เพื่อเพิ่มไม้ได้เลยครับ</td></tr>`
                   : s.lots.map((l, idx) => renderLotRow(s, l, idx)).join('')
                 }
               </tbody>
             </table>
           </div>
         </div>
+
+        ${renderTechnicalSection(s)}
       `;
     }
 
-    // Speculative Plan (3 Lots + EMA/S/R + Visual Price Ladder)
+    // Speculative Plan (Dynamic Lots + Dynamic EMA/S/R + Visual Price Ladder)
     function renderSpeculativePlan(s) {
-      const t = s.technicals || { ema20: 0, ema100: 0, ema200: 0, support1: 0, support2: 0, resistance1: 0, resistance2: 0 };
-      const price = Number(s.currentPrice) || 0;
-      const thresh = Number(s.alertThreshold) || 2.5;
-
-      const techItems = [
-        { key: 'resistance2', label: 'แนวต้าน 2 (R2)', color: 'bg-rose-500', textCls: 'text-rose-500' },
-        { key: 'resistance1', label: 'แนวต้าน 1 (R1)', color: 'bg-orange-500', textCls: 'text-orange-500' },
-        { key: 'ema20', label: 'EMA 20', color: 'bg-sky-500', textCls: 'text-sky-500' },
-        { key: 'ema100', label: 'EMA 100', color: 'bg-indigo-500', textCls: 'text-indigo-500' },
-        { key: 'ema200', label: 'EMA 200', color: 'bg-purple-500', textCls: 'text-purple-500' },
-        { key: 'support1', label: 'แนวรับ 1 (S1)', color: 'bg-emerald-500', textCls: 'text-emerald-500' },
-        { key: 'support2', label: 'แนวรับ 2 (S2)', color: 'bg-teal-600', textCls: 'text-teal-500' },
-      ];
-
-      // Build Visual Price Ladder sorted descending
-      const ladderPoints = [
-        ...techItems.map(item => ({ label: item.label, value: Number(t[item.key]) || 0, color: item.color, isCurrent: false })).filter(p => p.value > 0),
-        { label: `ราคาปัจจุบัน (${s.symbol})`, value: price, color: 'bg-amber-400', isCurrent: true }
-      ].sort((a, b) => b.value - a.value);
-
       return `
-        <!-- Technical Levels + Visual Price Ladder -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Technical Inputs -->
-          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-            <h3 class="font-bold text-sm mb-1 flex items-center gap-2">
-              <i data-lucide="sliders" class="w-4 h-4 text-amber-500"></i>
-              เทียบราคาปัจจุบันกับ EMA และแนวรับ/แนวต้านสำคัญ
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">กรอกค่าเองได้ทั้งหมด ระบบจะแจ้งเตือนอัตโนมัติเมื่อราคาตลาดเข้าใกล้ ±${thresh}%</p>
-
-            <div class="space-y-2.5">
-              ${techItems.map(item => {
-                const val = Number(t[item.key]) || 0;
-                const diff = val > 0 ? pctDiff(price, val) : null;
-                const isNear = diff !== null && Math.abs(diff) <= thresh;
-                return `
-                  <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${isNear ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'}">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0 ${item.color}"></span>
-                      <span class="text-xs font-semibold ${item.textCls}">${item.label}</span>
-                      ${isNear ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 animate-soft-pulse">ใกล้แล้ว!</span>` : ''}
-                    </div>
-                    <div class="flex items-center gap-3">
-                      <input type="number" step="any" value="${val || ''}" placeholder="0.00" onchange="updateTech('${s.id}', '${item.key}', this.value)" class="w-24 text-right px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                      <div class="w-16 text-right text-xs font-bold tabular-nums ${diff === null ? 'text-slate-400' : diff >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
-                        ${diff === null ? '-' : `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`}
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Visual Price Ladder -->
-          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
-            <h3 class="font-bold text-sm mb-1 flex items-center gap-2">
-              <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-500"></i>
-              Visual Price Ladder (บันไดราคา)
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">เรียงลำดับราคาจากสูงไปต่ำ เพื่อให้เห็นตำแหน่งราคาปัจจุบันเทียบกับแนวสำคัญ</p>
-            <div class="flex-1 flex flex-col justify-center space-y-2">
-              ${ladderPoints.map(p => `
-                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${p.isCurrent ? 'border-amber-400 bg-amber-400/15 shadow-sm' : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30'}">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0 ${p.color}"></span>
-                    <span class="text-xs truncate ${p.isCurrent ? 'font-bold text-amber-600 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'}">${p.label}</span>
-                  </div>
-                  <span class="text-xs font-bold tabular-nums shrink-0 ${p.isCurrent ? 'text-amber-600 dark:text-amber-300' : ''}">${fmtPrice(p.value, s.currency)}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-
         <!-- Dynamic Speculative Lots Table -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
@@ -1290,29 +1490,32 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 dark:bg-slate-800/50 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th class="px-3 py-3 text-center">ซื้อแล้ว</th>
+                  <th class="px-3 py-3 text-center">สถานะไม้</th>
                   <th class="px-3 py-3">ไม้ที่</th>
-                  <th class="px-3 py-3 text-right">เงินลงทุน (฿)</th>
+                  <th class="px-3 py-3 text-right">เงินลงทุน (${curSym(s.currency)})</th>
                   <th class="px-3 py-3 text-right">ราคาเข้าเป้า</th>
                   <th class="px-3 py-3 text-right">ราคาซื้อจริง</th>
-                  <th class="px-3 py-3 text-center">สถานะ / แจ้งเตือน</th>
-                  <th class="px-3 py-3 text-right">Unrealized P/L</th>
+                  <th class="px-3 py-3 text-right">ราคาขายจริง</th>
+                  <th class="px-3 py-3 text-center">แจ้งเตือน</th>
+                  <th class="px-3 py-3 text-right">Unrealized / Realized</th>
                   <th class="px-3 py-3 text-right">ราคาขายเป้า</th>
                   <th class="px-3 py-3 text-right">Stop Loss</th>
                   <th class="px-3 py-3 text-right">คาดการณ์ P/L</th>
-                  <th class="px-3 py-3">หมายเหตุ</th>
                   <th class="px-3 py-3 text-center">ลบ</th>
+                  <th class="px-3 py-3">หมายเหตุ</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
                 ${s.lots.length === 0
-                  ? `<tr><td colspan="12" class="text-center py-8 text-xs text-slate-400">ยังไม่มีไม้ในแผน กดปุ่ม "+ เพิ่มไม้เก็งกำไร" เพื่อเพิ่มไม้ได้เลยครับ</td></tr>`
+                  ? `<tr><td colspan="13" class="text-center py-8 text-xs text-slate-400">ยังไม่มีไม้ในแผน กดปุ่ม "+ เพิ่มไม้เก็งกำไร" เพื่อเพิ่มไม้ได้เลยครับ</td></tr>`
                   : s.lots.map((l, idx) => renderLotRow(s, l, idx, true)).join('')
                 }
               </tbody>
             </table>
           </div>
         </div>
+
+        ${renderTechnicalSection(s)}
       `;
     }
 
@@ -1325,11 +1528,11 @@
       const thresh = Number(s.alertThreshold) || 2.5;
 
       const diffPct = target > 0 ? pctDiff(price, target) : null;
-      const isNear = !l.bought && diffPct !== null && Math.abs(diffPct) <= thresh;
+      const isNear = !l.bought && !l.sold && diffPct !== null && Math.abs(diffPct) <= thresh;
 
-      // Unrealized P/L based on actual entry vs current market price
+      // Unrealized P/L (holding) vs Realized P/L (sold)
       const unreal = calcLotUnrealized(l, price);
-
+      const realized = calcLotRealized(l);
       // Estimated P/L based on actual entry if bought, else target entry
       const entryRef = (l.bought && actual > 0) ? actual : target;
       let plPct = null, plVal = null;
@@ -1338,18 +1541,29 @@
         plVal = amount * (plPct / 100);
       }
 
+      const lotStatus = l.sold ? 'sold' : l.bought ? 'bought' : 'waiting';
+      const statusCls = l.sold
+        ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+        : l.bought
+          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
       const tfBadge = l.tf === 'day'
-        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/15 text-sky-500">DAY</span>'
+        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400">Day</span>`
         : l.tf === 'week'
-          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-500">WEEK</span>'
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Week</span>`
           : l.tf === 'month'
-            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-500">MONTH</span>'
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Month</span>`
             : '';
 
       return `
-        <tr class="${isNear ? 'bg-amber-500/5' : ''} ${l.bought ? 'opacity-90 bg-emerald-500/[0.03]' : ''} hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition">
-          <td class="px-3 py-2.5 text-center">
-            <input type="checkbox" ${l.bought ? 'checked' : ''} onchange="updateLot('${s.id}', ${idx}, 'bought', this.checked)" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+        <tr class="${isNear ? 'bg-amber-500/5' : ''} ${l.sold ? 'bg-slate-100/60 dark:bg-slate-800/40 opacity-85' : l.bought ? 'opacity-90 bg-emerald-500/[0.03]' : ''} hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition">
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            <select onchange="updateLot('${s.id}', ${idx}, 'status', this.value)" class="px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 ${statusCls}">
+              <option value="waiting" ${lotStatus === 'waiting' ? 'selected' : ''}>รอซื้อ</option>
+              <option value="bought" ${lotStatus === 'bought' ? 'selected' : ''}>ถืออยู่</option>
+              <option value="sold" ${lotStatus === 'sold' ? 'selected' : ''}>ขายแล้ว</option>
+            </select>
           </td>
           <td class="px-3 py-2.5 whitespace-nowrap">
             <div class="flex items-center gap-1.5">
@@ -1366,9 +1580,32 @@
           <td class="px-3 py-2.5 text-right">
             <input type="number" step="any" value="${l.actualEntry}" placeholder="-" onchange="updateLot('${s.id}', ${idx}, 'actualEntry', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums focus:outline-none" />
           </td>
+          <td class="px-3 py-2.5 text-right">
+            <input type="number" step="any" value="${l.actualSell || ''}" placeholder="-" onchange="updateLot('${s.id}', ${idx}, 'actualSell', this.value)" class="w-20 text-right px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent tabular-nums focus:outline-none ${l.sold ? 'font-bold text-indigo-600 dark:text-indigo-400' : ''}" />
+          </td>
           <td class="px-3 py-2.5 text-center whitespace-nowrap">
-            ${l.bought
-              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">ซื้อแล้ว</span>`
+            ${l.sold
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">ปิดขายแล้ว</span>`
+              : l.bought
+              ? (() => {
+                  const sl = Number(l.stopLoss) || 0;
+                  const diffSell = sell > 0 ? pctDiff(price, sell) : null;
+                  const diffSL = sl > 0 ? pctDiff(price, sl) : null;
+
+                  if (sl > 0 && price <= sl) {
+                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white animate-soft-pulse">หลุด SL! (${diffSL.toFixed(1)}%)</span>`;
+                  }
+                  if (sl > 0 && Math.abs(diffSL) <= thresh) {
+                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-500 border border-rose-500/40 animate-soft-pulse">ใกล้ SL! (${diffSL >= 0 ? '+' : ''}${diffSL.toFixed(1)}%)</span>`;
+                  }
+                  if (sell > 0 && price >= sell) {
+                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white animate-soft-pulse">ถึงเป้าขาย! (+${diffSell.toFixed(1)}%)</span>`;
+                  }
+                  if (sell > 0 && Math.abs(diffSell) <= thresh) {
+                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 animate-soft-pulse">ใกล้จุดขาย! (${diffSell >= 0 ? '+' : ''}${diffSell.toFixed(1)}%)</span>`;
+                  }
+                  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500">ซื้อแล้ว</span>`;
+                })()
               : isNear
                 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white animate-soft-pulse">ใกล้จุดเข้า! (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%)</span>`
                 : diffPct !== null
@@ -1377,11 +1614,19 @@
             }
           </td>
           <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-            ${!unreal ? `
+            ${realized ? `
+              <div class="text-[9px] font-bold uppercase text-indigo-500 mb-0.5">Realized</div>
+              <div class="font-bold ${realized.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                ${realized.plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(realized.plVal, 0)}
+              </div>
+              <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${realized.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                ${realized.plPct >= 0 ? '+' : ''}${realized.plPct.toFixed(2)}%
+              </span>
+            ` : !unreal ? `
               <span class="text-[11px] text-slate-400">-</span>
             ` : `
               <div class="font-bold ${unreal.plVal >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
-                ${unreal.plVal >= 0 ? '+' : ''}฿${fmtMoney(unreal.plVal, 0)}
+                ${unreal.plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(unreal.plVal, 0)}
               </div>
               <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${unreal.plPct >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
                 ${unreal.plPct >= 0 ? '+' : ''}${unreal.plPct.toFixed(2)}%
@@ -1399,16 +1644,16 @@
           <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
             ${plPct !== null ? `
               <div class="font-bold ${plPct >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${plPct >= 0 ? '+' : ''}${plPct.toFixed(1)}%</div>
-              <div class="text-[10px] text-slate-400">${plVal >= 0 ? '+' : ''}฿${fmtMoney(plVal)}</div>
+              <div class="text-[10px] text-slate-400">${plVal >= 0 ? '+' : ''}${curSym(s.currency)}${fmtMoney(plVal)}</div>
             ` : '-'}
-          </td>
-          <td class="px-3 py-2.5">
-            <input type="text" value="${l.note || ''}" placeholder="โน้ต..." onchange="updateLot('${s.id}', ${idx}, 'note', this.value)" class="w-28 px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent text-[11px] focus:outline-none" />
           </td>
           <td class="px-3 py-2.5 text-center">
             <button onclick="removeLot('${s.id}', ${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="ลบไม้นี้">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
+          </td>
+          <td class="px-3 py-2.5">
+            <input type="text" value="${l.note || ''}" placeholder="โน้ต..." onchange="updateLot('${s.id}', ${idx}, 'note', this.value)" class="w-36 px-1.5 py-1 rounded border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 bg-transparent text-[11px] focus:outline-none" />
           </td>
         </tr>
       `;
@@ -1474,7 +1719,18 @@
       s.lots.forEach(l => l.amount = perLot);
       saveData();
       renderAll();
-      showToast(`แบ่งงบเท่าๆ กัน ${s.lots.length} ไม้ (ไม้ละ ฿${fmtMoney(perLot)}) เรียบร้อย`, 'success');
+      showToast(`แบ่งงบเท่าๆ กัน ${s.lots.length} ไม้ (ไม้ละ ${curSym(s.currency)}${fmtMoney(perLot)}) เรียบร้อย`, 'success');
+    }
+
+    function updateStockField(id, field, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      s[field] = value === '' ? 0 : Number(value);
+      if (field === 'currentPrice') {
+        s.lastUpdated = new Date().toISOString();
+      }
+      saveData();
+      renderAll();
     }
 
     function updateRSI(id, tf, value) {
@@ -1494,13 +1750,81 @@
       renderAll();
     }
 
+    function addTechItem(id) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      const list = ensureTechList(s);
+      const colors = [
+        { color: 'bg-sky-500', textCls: 'text-sky-500' },
+        { color: 'bg-indigo-500', textCls: 'text-indigo-500' },
+        { color: 'bg-emerald-500', textCls: 'text-emerald-500' },
+        { color: 'bg-amber-500', textCls: 'text-amber-500' },
+        { color: 'bg-rose-500', textCls: 'text-rose-500' },
+        { color: 'bg-purple-500', textCls: 'text-purple-500' },
+      ];
+      const pick = colors[list.length % colors.length];
+      list.push({
+        id: 't-' + Date.now(),
+        label: `EMA ใหม่ ${list.length + 1}`,
+        value: Number(s.currentPrice) || 0,
+        color: pick.color,
+        textCls: pick.textCls
+      });
+      saveData();
+      renderAll();
+      showToast('เพิ่มเส้นเทคนิคใหม่เรียบร้อย', 'success');
+    }
+
+    function updateTechItem(id, idx, field, value) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      const list = ensureTechList(s);
+      if (!list[idx]) return;
+      list[idx][field] = field === 'value' ? (value === '' ? 0 : Number(value)) : value;
+      saveData();
+      renderAll();
+    }
+
+    function removeTechItem(id, idx) {
+      const s = stocks.find(x => x.id === id);
+      if (!s) return;
+      const list = ensureTechList(s);
+      if (!list[idx]) return;
+      const removed = list[idx];
+      list.splice(idx, 1);
+      saveData();
+      renderAll();
+      showToast(`ลบเส้น "${removed.label}" เรียบร้อยแล้ว`, 'info');
+    }
+
     function updateLot(id, idx, field, value) {
       const s = stocks.find(x => x.id === id);
       if (!s || !s.lots[idx]) return;
-      if (field === 'bought') {
+      if (field === 'status') {
+        if (value === 'waiting') {
+          s.lots[idx].bought = false;
+          s.lots[idx].sold = false;
+        } else if (value === 'bought') {
+          s.lots[idx].bought = true;
+          s.lots[idx].sold = false;
+          if (!s.lots[idx].actualEntry) s.lots[idx].actualEntry = s.lots[idx].targetEntry;
+        } else if (value === 'sold') {
+          s.lots[idx].bought = true;
+          s.lots[idx].sold = true;
+          if (!s.lots[idx].actualEntry) s.lots[idx].actualEntry = s.lots[idx].targetEntry;
+          if (!s.lots[idx].actualSell) s.lots[idx].actualSell = s.lots[idx].targetSell || s.currentPrice;
+        }
+      } else if (field === 'bought') {
         s.lots[idx].bought = Boolean(value);
         if (value && !s.lots[idx].actualEntry) {
           s.lots[idx].actualEntry = s.lots[idx].targetEntry;
+        }
+      } else if (field === 'sold') {
+        s.lots[idx].sold = Boolean(value);
+        if (value) {
+          s.lots[idx].bought = true;
+          if (!s.lots[idx].actualEntry) s.lots[idx].actualEntry = s.lots[idx].targetEntry;
+          if (!s.lots[idx].actualSell) s.lots[idx].actualSell = s.lots[idx].targetSell || s.currentPrice;
         }
       } else if (field === 'note') {
         s.lots[idx].note = value;
